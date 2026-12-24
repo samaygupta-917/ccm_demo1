@@ -4,27 +4,20 @@ A sales CRM demo built with Next.js: leads, accounts, contacts, opportunities, q
 
 All data is demo data saved in your browser (localStorage). There is no database.
 
-## Run it
+## About the CRM
 
-You need Node.js 18.17 or newer.
+Ceph CRM keeps the whole sales process in one place, from the first lead to the final payment. Sales teams can see every deal, what stage it is in and what to do next.
 
-```bash
-git clone -b v1 https://github.com/samaygupta-917/ccm_demo1.git
-cd ccm_demo1
-npm install
-npm run dev
-```
+How a deal moves through it:
 
-Open http://localhost:3000.
+1. **Lead:** a new enquiry is added and followed up.
+2. **Opportunity:** a promising lead becomes a deal, with an amount, a close date and an assigned rep.
+3. **Quotation:** products, prices and discounts go into a quote, which is sent for approval.
+4. **Approval:** Admin or CEO approves or rejects it, based on the discount.
+5. **Client:** the client opens the quote from a link and accepts it with an e-signature.
+6. **Invoice and payment:** a GST invoice is created, payments are recorded and the deal is marked Closed Won.
 
-For a production build:
-
-```bash
-npm run build
-npm start
-```
-
-The page loads Tailwind CSS from its CDN, so the browser needs an internet connection.
+Each person sees only what their role allows. Reps focus on their own deals, while Senior Reps, Admins and the CEO see the full pipeline. Amounts are in Indian Rupees (₹).
 
 ## Demo logins
 
