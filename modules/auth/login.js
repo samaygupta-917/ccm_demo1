@@ -45,8 +45,7 @@ function showLogin() {
  <label class="block">Password<input class="inp mt-1" name="password" type="password" autocomplete="current-password" required></label>
  <div id="login-error" class="text-sm" style="color:var(--err)"></div>
  <button class="btn btn-p w-full justify-center">Sign in</button></form>
- <div class="mt-4 p-3 rounded text-xs" style="background:var(--hov)"><b>Demo accounts</b><br>CEO: ceo / ceo123<br>Admin: admin / admin123<br>Rep: rep / rep123</div>
- <p class="mut text-xs mt-3">Prototype login only. Production requires secure server-side authentication.</p>
+ <div class="mt-4 p-3 rounded text-xs" style="background:var(--hov)"><b>Demo accounts</b><br>CEO: ceo / ceo123<br>Admin: admin / admin123<br>Senior Rep: dan / rep123<br>Rep: rep / rep123</div>
  </div>`;
 }
 function loginUser(e) {

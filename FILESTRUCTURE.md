@@ -46,6 +46,7 @@ ceph-crm/
 │  ├─ settings/                  settings, theme
 │  └─ teams/                     teams, home-board, rep-detail
 ├─ public/logo.png               brand logo: header, sign-in page, browser tab icon
+├─ README.md                     how to run it, demo logins, common changes
 ├─ jsconfig.json
 ├─ next.config.js
 ├─ package.json
