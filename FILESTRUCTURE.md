@@ -47,6 +47,7 @@ ceph-crm/
 │  └─ teams/                     teams, home-board, home-charts (line graphs, donut), chart-filter (week/month/year/custom), rep-detail
 ├─ public/logo.png               brand logo: header, sign-in page, browser tab icon
 ├─ README.md                     about the CRM, demo logins, common changes
+├─ marketing.md                  key selling points and taglines
 ├─ jsconfig.json
 ├─ next.config.js
 ├─ package.json
