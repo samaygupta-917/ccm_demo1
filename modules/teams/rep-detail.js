@@ -108,18 +108,7 @@ V['rep-detail'] = () => {
   const logCard = `<div class="card p-4 mt-3"><div class="flex items-center gap-2 flex-wrap"><b class="flex-1">Activity log (${log.length})</b><input id="rep-log-q" class="inp" style="width:200px" placeholder="Filter log..." aria-label="Filter log" oninput="filterRepLog()"><select id="rep-log-k" class="inp" style="width:auto" aria-label="Filter by type" onchange="filterRepLog()"><option value="">All types</option>${kinds.map((k) => `<option value="${E(k)}">${E(k.replace(/_/g, ' '))}</option>`).join('')}</select></div><div id="rep-log">${logRows}<p id="rep-log-empty" class="mut mt-2" style="${log.length ? 'display:none' : ''}">No activity recorded for this rep yet.</p></div></div>`;
   // ---- charts for this rep ----
   const open = opps.filter((o) => o.stage < 5 && !o.lost),
-    wonDeals = opps.filter((o) => o.stage === 5 && !o.lost),
-    now = new Date();
-  const months = [...Array(6)].map((_, k) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 5 + k, 1),
-      key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    return {
-      label: d.toLocaleDateString('en-IN', { month: 'short' }),
-      value: wonDeals
-        .filter((o) => String(o.close).slice(0, 7) === key)
-        .reduce((x, o) => x + o.amount, 0),
-    };
-  });
+    wonDeals = opps.filter((o) => o.stage === 5 && !o.lost);
   const byStage = ST.slice(0, 5).map((stName, i) => {
     const d = open.filter((o) => o.stage === i);
     return {
@@ -137,7 +126,7 @@ V['rep-detail'] = () => {
       sub: o.account + ' · ' + ST[o.stage],
       click: `nav('opp-detail',${o.id})`,
     }));
-  const charts = `<div class="grid lg:grid-cols-3 gap-3 mb-3">${dashCard('Pipeline by stage', 'Open deal value at each stage', dashList(byStage))}${dashCard('Won revenue by month', 'Last 6 months', dashColumns(months))}${dashCard('Top deals', 'Largest open opportunities', dashList(topDeals))}</div>`;
+  const charts = `<div class="grid lg:grid-cols-3 gap-3 mb-3">${dashCard('Pipeline by stage', 'Open deal value at each stage', dashList(byStage))}${wonRevenueCard(wonDeals)}${dashCard('Top deals', 'Largest open opportunities', dashList(topDeals))}</div>`;
 
   // ---- the rep's team: compare teammates and list the team's opportunities ----
   const mates = team

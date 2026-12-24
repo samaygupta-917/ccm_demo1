@@ -44,7 +44,7 @@ ceph-crm/
 │  ├─ ai/                        assistant (fixed questions and built-in answers, no AI service)
 │  ├─ header/                    panels, launcher, render-hook
 │  ├─ settings/                  settings, theme
-│  └─ teams/                     teams, home-board, rep-detail
+│  └─ teams/                     teams, home-board, home-charts (line graphs, donut), chart-filter (week/month/year/custom), rep-detail
 ├─ public/logo.png               brand logo: header, sign-in page, browser tab icon
 ├─ README.md                     about the CRM, demo logins, common changes
 ├─ jsconfig.json

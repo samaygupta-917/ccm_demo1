@@ -390,3 +390,7 @@ render = function () {
   return r;
 };
 addEventListener('hashchange', () => setTimeout(syncAssistant, 0));
+
+// This is the last file to load. Earlier files draw the page while later ones are still loading, so after a
+// refresh the parts added by later files (such as Rep activity on Home) were missing. Draw it once more.
+if (S.authUser && !clientRoute()) render();

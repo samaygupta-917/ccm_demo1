@@ -48,6 +48,8 @@
   "modules/approvals/approval-flow.js",
   "modules/quotations/status.js",
   "modules/teams/teams.js",
+  "modules/teams/home-charts.js",
+  "modules/teams/chart-filter.js",
   "modules/teams/home-board.js",
   "modules/settings/settings.js",
   "modules/quotations/discount-policy.js",

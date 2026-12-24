@@ -9,12 +9,6 @@
 const ACT_TICK = 20; // seconds
 const ACT_IDLE = 5 * 60 * 1000; // stop counting after 5 minutes without input
 
-const dayKey = (d = new Date()) =>
-  d.getFullYear() +
-  '-' +
-  String(d.getMonth() + 1).padStart(2, '0') +
-  '-' +
-  String(d.getDate()).padStart(2, '0');
 function lastDays(n = 7) {
   return [...Array(n)].map((_, k) => {
     const d = new Date();
@@ -214,23 +208,7 @@ function activityTiles(a, extra = '') {
     `<div class="act-tile"><div class="mut text-xs">${label}</div><div class="text-xl font-bold">${value}</div>${sub ? `<div class="mut text-xs">${sub}</div>` : ''}</div>`;
   return `<div class="act-tiles">${tile('Time in portal today', fmtDur(a.today.sec), a.today.first ? 'Since ' + fmtTime(a.today.first) : 'Not signed in yet')}${tile('Average per day', fmtDur(a.avgSec), 'Last 7 days')}${tile('Calls today', a.today.calls, a.today.mins ? a.today.mins + ' min on calls' : '')}${tile('Calls this week', a.weekCalls, a.weekCallMins ? a.weekCallMins + ' min on calls' : 'Last 7 days')}${extra}</div>`;
 }
-function activityCharts(a) {
-  return `${dashCard(
-    'Time in portal',
-    'Active time per day, last 7 days (idle time not counted)',
-    dashColumns(
-      a.days.map((d) => ({ label: d.label, value: d.sec })),
-      fmtDur
-    )
-  )}${dashCard(
-    'Calls made',
-    'Calls logged per day, last 7 days',
-    dashColumns(
-      a.days.map((d) => ({ label: d.label, value: d.calls })),
-      fmtCalls
-    )
-  )}`;
-}
+const activityCharts = (u) => repTimeCard(u) + repCallsCard(u);
 
 // Rep's own dashboard ("My deals" view): their activity.
 // Admin / CEO dashboard: every rep's activity today and this week.
@@ -242,7 +220,7 @@ V.home = () => {
     const me = (S.users || []).find((u) => u.id === S.authUser);
     if (me) {
       const a = repActivity(me);
-      block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><div class="flex items-start gap-2"><b class="flex-1">My activity</b><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${activityTiles(a)}</div>${activityCharts(a)}</div>`;
+      block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><div class="flex items-start gap-2"><b class="flex-1">My activity</b><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${activityTiles(a)}</div>${activityCharts(me)}</div>`;
     }
   } else {
     const reps = (S.users || []).filter((u) => u.role === 'rep' && u.active !== false),
@@ -271,7 +249,7 @@ V.home = () => {
       callsToday = rows.reduce((x, r) => x + r.a.today.calls, 0),
       callsWeek = rows.reduce((x, r) => x + r.a.weekCalls, 0),
       activeNow = rows.filter((r) => Date.now() - r.a.last < 15 * 60 * 1000).length;
-    block = `<div class="flex items-end gap-2 mt-1 mb-2"><h2 class="text-lg font-bold flex-1 flex items-center gap-2"><span class="ms" style="color:var(--pr)">monitoring</span>Rep activity</h2><span class="mut text-xs">Click a rep to open their details</span></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3"><div class="card p-4"><div class="mut font-semibold">Active in last 15 min</div><div class="text-2xl font-bold mt-1">${activeNow} of ${rows.length}</div><div class="mut mt-1">reps</div></div><div class="card p-4"><div class="mut font-semibold">Portal time today</div><div class="text-2xl font-bold mt-1">${fmtDur(totalToday)}</div><div class="mut mt-1">all reps combined</div></div><div class="card p-4"><div class="mut font-semibold">Calls today</div><div class="text-2xl font-bold mt-1">${callsToday}</div><div class="mut mt-1">all reps</div></div><div class="card p-4"><div class="mut font-semibold">Calls this week</div><div class="text-2xl font-bold mt-1">${callsWeek}</div><div class="mut mt-1">last 7 days</div></div></div><div class="grid lg:grid-cols-2 gap-3 mb-3">${dashCard('Time in portal today', 'Active time per rep (idle time not counted)', dashList(timeRows, fmtDur))}${dashCard('Calls this week', 'Calls logged per rep, last 7 days', dashList(callRows, fmtCalls))}</div>`;
+    block = `<div class="flex items-end gap-2 mt-1 mb-2"><h2 class="text-lg font-bold flex-1 flex items-center gap-2"><span class="ms" style="color:var(--pr)">monitoring</span>Rep activity</h2><span class="mut text-xs">Click a rep to open their details</span></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3"><div class="card p-4"><div class="mut font-semibold">Active in last 15 min</div><div class="text-2xl font-bold mt-1">${activeNow} of ${rows.length}</div><div class="mut mt-1">reps</div></div><div class="card p-4"><div class="mut font-semibold">Portal time today</div><div class="text-2xl font-bold mt-1">${fmtDur(totalToday)}</div><div class="mut mt-1">all reps combined</div></div><div class="card p-4"><div class="mut font-semibold">Calls today</div><div class="text-2xl font-bold mt-1">${callsToday}</div><div class="mut mt-1">all reps</div></div><div class="card p-4"><div class="mut font-semibold">Calls this week</div><div class="text-2xl font-bold mt-1">${callsWeek}</div><div class="mut mt-1">last 7 days</div></div></div><div class="mb-3">${callsTrendCard(reps)}</div><div class="grid lg:grid-cols-2 gap-3 mb-3">${dashCard('Time in portal today', 'Active time per rep (idle time not counted)', dashList(timeRows, fmtDur))}${dashCard('Calls this week', 'Calls logged per rep, last 7 days', dashList(callRows, fmtCalls))}</div>`;
   }
   return html.replace('<!--dash-activity-->', block);
 };
@@ -292,6 +270,6 @@ V['rep-detail'] = () => {
         )
         .join('')
     : '<p class="mut mt-2">No calls logged yet.</p>';
-  const block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><b>Activity</b><div class="mut text-xs">Last active ${a.last ? fmtTime(a.last) + ' · ' + ago(a.last) : 'never'}</div>${activityTiles(a)}<div class="mt-3"><b class="text-sm">Recent calls</b>${recentList}</div></div>${activityCharts(a)}</div>`;
+  const block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><b>Activity</b><div class="mut text-xs">Last active ${a.last ? fmtTime(a.last) + ' · ' + ago(a.last) : 'never'}</div>${activityTiles(a)}<div class="mt-3"><b class="text-sm">Recent calls</b>${recentList}</div></div>${activityCharts(u)}</div>`;
   return html.replace('<!--rep-activity-->', block);
 };
