@@ -77,3 +77,9 @@ const dayKey = (d = new Date()) =>
   String(d.getMonth() + 1).padStart(2, '0') +
   '-' +
   String(d.getDate()).padStart(2, '0');
+// 0 to 1, always the same for the same text. Used for sample data.
+const demoRandom = (str) => {
+  let h = 2166136261;
+  for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return (h % 10000) / 10000;
+};

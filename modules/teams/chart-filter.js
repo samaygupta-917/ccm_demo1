@@ -135,18 +135,16 @@ function chartFilter(chart) {
 // ---------- graphs shared by Home and the rep details page ----------
 function wonRevenueCard(wonDeals) {
   const r = chartRange('won');
+  const points = chartSums(
+    r.points,
+    wonDeals,
+    (o) => String(o.close).slice(0, 10),
+    (o) => o.amount
+  );
   return dashCard(
     `Won revenue by ${r.unit}`,
     `Closed won deals by close date · ${r.text}`,
-    chartFilter('won') +
-      dashColumns(
-        chartSums(
-          r.points,
-          wonDeals,
-          (o) => String(o.close).slice(0, 10),
-          (o) => o.amount
-        )
-      )
+    chartFilter('won') + chartSummary(points, M, r.unit) + dashColumns(points)
   );
 }
 // Says when records begin if the chosen period starts earlier, so empty days are not read as "no work done".
@@ -155,45 +153,44 @@ function firstRecordNote(range, firstDay, what) {
     ? `<p class="mut text-xs mt-2">${what} recorded from ${fd(firstDay)}.</p>`
     : '';
 }
-function callPoints(reps, range) {
-  const calls = reps.flatMap((u) => repCalls(u)),
-    first = calls.reduce((a, c) => Math.min(a, c.t), Infinity);
-  return {
-    points: chartSums(
-      range.points,
-      calls,
-      (c) => dayKey(new Date(c.t)),
-      () => 1
-    ),
-    note: firstRecordNote(range, first === Infinity ? '' : dayKey(new Date(first)), 'Calls'),
-  };
+// Total, average and best day / week / month, shown above a graph.
+function chartSummary(points, fmt, unit) {
+  const used = points.filter((p) => p.value > 0);
+  if (!used.length) return '';
+  const total = used.reduce((a, p) => a + p.value, 0),
+    best = used.reduce((a, p) => (p.value > a.value ? p : a)),
+    item = (label, value, sub) =>
+      `<div><small>${label}</small><b>${value}</b>${sub ? `<small>${E(sub)}</small>` : ''}</div>`;
+  return `<div class="cf-sum">${item('Total', fmt(total))}${item(`Average per ${unit}`, fmt(Math.round(total / used.length)))}${item(`Best ${unit}`, fmt(best.value), best.label)}</div>`;
 }
-function repCallsCard(u) {
-  const r = chartRange('calls'),
-    { points, note } = callPoints([u], r);
+// field: 'sec' (time in portal) or 'calls'.
+function activityCard(u, chart, field, title, sub, fmt) {
+  const r = chartRange(chart),
+    days = Object.entries(activityByDay(u)).filter(([, d]) => d[field] > 0),
+    first = days.map(([k]) => k).sort()[0],
+    points = chartSums(
+      r.points,
+      days,
+      ([k]) => k,
+      ([, d]) => d[field]
+    );
   return dashCard(
-    'Calls made',
-    `Calls logged per ${r.unit} · ${r.text}`,
-    chartFilter('calls') + dashColumns(points, fmtCalls) + note
+    title,
+    `${sub(r.unit)} · ${r.text}`,
+    chartFilter(chart) +
+      chartSummary(points, fmt, r.unit) +
+      dashColumns(points, fmt) +
+      firstRecordNote(r, first, title)
   );
 }
-function repTimeCard(u) {
-  const r = chartRange('time'),
-    days = Object.entries((S.usage || {})[u.id] || {}).filter(([, d]) => d.sec > 0),
-    first = days.map(([k]) => k).sort()[0];
-  return dashCard(
+const repCallsCard = (u) =>
+  activityCard(u, 'calls', 'calls', 'Calls made', (unit) => `Calls logged per ${unit}`, fmtCalls);
+const repTimeCard = (u) =>
+  activityCard(
+    u,
+    'time',
+    'sec',
     'Time in portal',
-    `Active time per ${r.unit}, idle time not counted · ${r.text}`,
-    chartFilter('time') +
-      dashColumns(
-        chartSums(
-          r.points,
-          days,
-          ([k]) => k,
-          ([, d]) => d.sec
-        ),
-        fmtDur
-      ) +
-      firstRecordNote(r, first, 'Time')
+    (unit) => `Active time per ${unit}, idle time not counted`,
+    fmtDur
   );
-}

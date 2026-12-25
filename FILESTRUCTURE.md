@@ -15,12 +15,11 @@ ceph-crm/
 │  ├─ layout/CrmShell.js         header, nav, main mount; loads the runtime
 │  └─ shared/Overlays.js         #modal and #toast mounts
 ├─ lib/
-│  ├─ crm-code.js                joins modules/ in manifest order; CrmShell puts the result in the page
+│  ├─ crm-code.js                lists the modules/ files in load order (do not reorder) and joins them
 │  ├─ currency.js
 │  ├─ database.js
 │  └─ permissions.js
 ├─ modules/                      runtime source, one folder per domain
-│  ├─ manifest.json              load order (do not reorder)
 │  ├─ core/                      helpers, branding (logo, letterhead, e-signature, FAB), seed, state,
 │  │                             render, sync, fab-hook (shows the FAB only when signed in)
 │  ├─ auth/                      roles, login, role-picker, portal-nav, portal-render
@@ -43,7 +42,7 @@ ceph-crm/
 │  ├─ ai/                        assistant (fixed questions and built-in answers, no AI service)
 │  ├─ header/                    panels, launcher, render-hook
 │  ├─ settings/                  settings, theme
-│  └─ teams/                     teams, home-board, chart-filter (week/month/year/custom), rep-detail
+│  └─ teams/                     teams, home-board, chart-filter (week/month/year/custom), demo-deals (sample deals), rep-detail
 ├─ public/logo.png               brand logo: header, sign-in page, browser tab icon
 ├─ README.md                     about the CRM, demo logins, common changes
 ├─ jsconfig.json

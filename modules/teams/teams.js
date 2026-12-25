@@ -1,6 +1,6 @@
 // Teams, rep stats, leaderboard and targets.
 
-const DEFAULT_TARGET = 700000;
+const DEFAULT_TARGET = 3000000;
 
 // Demo roster: Team Alpha and Team Beta, five reps each (login: first name / rep123).
 const TEAM_ROSTER = [

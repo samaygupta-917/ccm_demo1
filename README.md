@@ -51,13 +51,13 @@ These logins are for the demo only and are checked in the browser. Add server-si
 
 ## Common changes
 
-| To change                       | Edit                                                                    |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| Logo                            | Replace `public/logo.png`, keeping the same name                        |
-| Logo on quotes and invoices     | Sign in as Admin or CEO, then Settings → Company & GST                  |
-| Colours                         | The variables at the top of `app/globals.css`, and its dark theme block |
-| Assistant questions and answers | `modules/ai/assistant.js`                                               |
-| Demo data                       | `modules/core/seed.js` and `modules/teams/teams.js`                     |
+| To change                       | Edit                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| Logo                            | Replace `public/logo.png`, keeping the same name                                   |
+| Logo on quotes and invoices     | Sign in as Admin or CEO, then Settings → Company & GST                             |
+| Colours                         | The variables at the top of `app/globals.css`, and its dark theme block            |
+| Assistant questions and answers | `modules/ai/assistant.js`                                                          |
+| Demo data                       | `modules/core/seed.js`, `modules/teams/teams.js` and `modules/teams/demo-deals.js` |
 
 To start again with fresh demo data, use Settings → Data management.
 
@@ -66,7 +66,6 @@ To start again with fresh demo data, use Settings → Data management.
 - `app/`: Next.js pages, styles and routes
 - `components/`: page shell
 - `modules/`: the CRM code, one folder per area
-- `modules/manifest.json`: the order the modules load in. Do not reorder it; add a new file's path here
 - `public/`: logo only
 
-`lib/crm-code.js` joins the files in `modules/`, and the page includes them when it loads. See [FILESTRUCTURE.md](FILESTRUCTURE.md) for the full list.
+`lib/crm-code.js` lists the files in `modules/` and joins them for the page. Do not reorder the list; add a new file's path there. See [FILESTRUCTURE.md](FILESTRUCTURE.md) for the full list.

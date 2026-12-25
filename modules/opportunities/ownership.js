@@ -36,6 +36,17 @@ sf = function (k, v) {
   }
   return previousOpportunityFieldSave(k, v);
 };
+// Closed Won grows all the time: show the latest 10 until someone asks for all of them or searches.
+const WON_SHOWN = 10;
+function shownDeals(deals, stage) {
+  if (stage !== 5) return deals;
+  const latest = [...deals].sort((a, b) => String(b.close).localeCompare(String(a.close)));
+  return S.allWon || S.q ? latest : latest.slice(0, WON_SHOWN);
+}
+const moreWonBtn = (deals, stage) =>
+  stage === 5 && deals.length > WON_SHOWN && !S.q
+    ? `<div class="p-2"><button class="btn" onclick="S.allWon=!S.allWon;render()">${S.allWon ? 'Show latest ' + WON_SHOWN : 'Show all ' + deals.length}</button></div>`
+    : '';
 V.opps = () => {
   const query = (S.q || '').toLowerCase();
   // Reps see their whole team's deals (teammates' deals are view-only); managers can filter by team.
@@ -101,7 +112,12 @@ V.opps = () => {
       const sum = deals.reduce((s, o) => s + (+o.amount || 0), 0);
       return `<section class="stage-box card mb-3" ${droppable ? `ondragover="event.preventDefault();this.classList.add('over')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('over')" ondrop="this.classList.remove('over');drop(event,${index})"` : ''}><div class="stage-box-head"><b>${label}</b><span class="mut">${deals.length} ${deals.length === 1 ? 'deal' : 'deals'} · ${M(sum)}</span></div>${
         deals.length
-          ? `<div class="overflow-x-auto"><table class="stage-table"><colgroup><col style="width:36px"><col style="width:21%"><col style="width:13%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:10%"><col style="width:8%">${canSeeInvoices() ? '<col style="width:8%">' : ''}</colgroup><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${deals.map((o) => row(o, droppable)).join('')}</tbody></table></div>`
+          ? `<div class="overflow-x-auto"><table class="stage-table"><colgroup><col style="width:36px"><col style="width:21%"><col style="width:13%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:10%"><col style="width:8%">${canSeeInvoices() ? '<col style="width:8%">' : ''}</colgroup><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${shownDeals(
+              deals,
+              index
+            )
+              .map((o) => row(o, droppable))
+              .join('')}</tbody></table></div>${moreWonBtn(deals, index)}`
           : `<div class="stage-box-empty mut">${droppable ? 'Drop a deal here to move it to ' + label : 'No deals'}</div>`
       }</section>`;
     };
@@ -124,7 +140,10 @@ V.opps = () => {
     `<p class="mut mb-2 flex items-center gap-1"><span class="ms">info</span>Drag a deal to another stage to update it. Assigned rep, quotation and invoice references are visible on every opportunity.</p><div class="flex gap-3 overflow-x-auto pb-3">${ST.map(
       (stage, index) => {
         const deals = all.filter((o) => o.stage === index && !o.lost);
-        return `<div class="kcol card shrink-0 w-80 p-2" style="background:var(--hov)" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,${index})"><div class="px-1 pb-2"><b>${stage}</b><div class="mut">${deals.length} deals · ${M(deals.reduce((sum, o) => sum + (+o.amount || 0), 0))}</div></div><div class="space-y-2">${deals
+        return `<div class="kcol card shrink-0 w-80 p-2" style="background:var(--hov)" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="drop(event,${index})"><div class="px-1 pb-2"><b>${stage}</b><div class="mut">${deals.length} deals · ${M(deals.reduce((sum, o) => sum + (+o.amount || 0), 0))}</div></div><div class="space-y-2">${shownDeals(
+          deals,
+          index
+        )
           .map(
             (o) =>
               `<div class="kc card p-3${canEditOpp(o) ? '' : ' kc-ro'}" ${canEditOpp(o) ? `draggable="true" ondragstart="event.dataTransfer.setData('t',${o.id})"` : `title="View only: owned by ${E(ownerLabel(o.owner))}"`} onclick="nav('opp-detail',${o.id})"><b style="color:var(--pr)">${E(o.name)}</b><div class="mut">${acctSpan(o.account)}</div><div class="mt-1 flex items-center gap-2 flex-wrap" onclick="event.stopPropagation()">${canEditOpp(o) ? `<select class="inp text-xs" style="width:auto;padding:2px 22px 2px 6px" aria-label="Priority" onchange="setPriority(${o.id},this.value)">${prioOptions(o.priority)}</select>` : `<span class="text-xs mut">${E(o.priority || 'Medium')} priority</span>`}${teamCell(o)}</div><div class="flex justify-between mt-2"><b>${M(o.amount)}</b><span class="mut">${PR[index]}%</span></div>${o.next ? `<div class="mut mt-1">Next: ${E(o.next)}</div>` : ''}<div class="flex justify-between items-center mt-2"><span class="chip ${chipC(o)}">${fd(o.close)}</span><span class="text-xs mut" title="Assigned rep">${repLink(o.owner)}</span></div><div class="mt-2 pt-2 border-t" style="border-color:var(--bd)" onclick="event.stopPropagation()">${docMeta(o)}</div>${
@@ -138,7 +157,7 @@ V.opps = () => {
                   : ''
               }</div>`
           )
-          .join('')}</div></div>`;
+          .join('')}</div>${moreWonBtn(deals, index)}</div>`;
       }
     ).join('')}</div>`
   );

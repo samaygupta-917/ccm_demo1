@@ -22,17 +22,19 @@ function dashList(rows, fmt = M) {
     )
     .join('')}</div>`;
 }
-// Columns over time: cols = [{ label, short, value }]. Figures only on the latest and the highest column
-// (just the highest when there are many); pointing at a column shows its own.
+// Columns over time: cols = [{ label, short, value }]. Every column shows its figure when there are up to seven
+// and the figures are short; otherwise the latest and the highest (just the highest when there are many).
+// Pointing at a column always shows its own.
 function dashColumns(cols, fmt = M) {
   const mx = Math.max(1, ...cols.map((c) => c.value)),
     hi = cols.reduce((b, c, i) => (c.value > cols[b].value ? i : b), 0),
     n = cols.length,
-    dense = n > 12;
+    dense = n > 12,
+    all = n <= 7 && cols.every((c) => fmt(c.value).length <= 7);
   return `<div class="vc${dense ? ' dense' : ''}">${cols
     .map(
       (c, i) =>
-        `<div class="vc-col" title="${E(c.label)}: ${fmt(c.value)}"><div class="vc-val">${(i === hi || (!dense && i === n - 1)) && c.value ? fmt(c.value) : ''}</div><div class="vc-bar-wrap"><div class="vc-bar" style="height:${c.value ? Math.max(2, (c.value / mx) * 100) : 0}%"></div></div><div class="vc-label">${showLabel(i, n) ? E(c.short || c.label) : '&nbsp;'}</div></div>`
+        `<div class="vc-col" title="${E(c.label)}: ${fmt(c.value)}"><div class="vc-val">${(all || i === hi || (!dense && i === n - 1)) && c.value ? fmt(c.value) : ''}</div><div class="vc-bar-wrap"><div class="vc-bar" style="height:${c.value ? Math.max(2, (c.value / mx) * 100) : 0}%"></div></div><div class="vc-label">${showLabel(i, n) ? E(c.short || c.label) : '&nbsp;'}</div></div>`
     )
     .join('')}</div>`;
 }

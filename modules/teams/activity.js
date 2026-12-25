@@ -141,64 +141,106 @@ function saveCallLog(e) {
   render();
 }
 
-// ---------- demo history (runs once) so the charts have something to show ----------
-function seedActivityDemo() {
-  if (S.activitySeeded || !S.users) return;
-  const reps = S.users.filter((u) => u.role === 'rep');
-  const rnd = (str) => {
-    let h = 2166136261;
-    for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-    return (h % 10000) / 10000;
+// ---------- demo history, so the graphs always have something to show ----------
+// Sample working time and number of calls for a rep on a day ('YYYY-MM-DD'). Always the same for the same day.
+function demoDay(u, key) {
+  const day = new Date(key + 'T12:00').getDay(),
+    weekend = day === 0 || day === 6,
+    r = demoRandom(u.ownerCode + key),
+    busy = 0.65 + 0.45 * demoRandom(key.slice(0, 7) + u.ownerCode); // some months are busier than others
+  return {
+    r,
+    sec: Math.round((weekend ? 0.3 + r * 0.6 : (3 + r * 4) * busy) * 3600),
+    calls: weekend ? Math.round(r) : Math.round((3 + r * 6) * busy),
   };
+}
+// Sample history starts on the first day of the month, one year back.
+const demoStart = () => {
+  const d = new Date();
+  return dayKey(new Date(d.getFullYear() - 1, d.getMonth(), 1, 12));
+};
+// Runs on every load. Fills in what is missing from the last seven days; real records are kept.
+// Older days are not stored: activityByDay() works them out when a graph needs them.
+function seedActivityDemo() {
+  if (!S.users) return;
   const topics = [
-    'Follow-up call with',
-    'Discovery call with',
-    'Pricing discussion with',
-    'Check-in call with',
-  ];
+      'Follow-up call with',
+      'Discovery call with',
+      'Pricing discussion with',
+      'Check-in call with',
+    ],
+    now = Date.now(),
+    oldest = now - 14 * 864e5;
   S.usage = S.usage || {};
-  reps.forEach((u) => {
-    const deals = S.opps.filter((o) => o.owner === u.ownerCode);
-    lastDays(7).forEach((d, i) => {
-      const today = i === 6,
-        weekend = [0, 6].includes(d.getDay()),
-        r = rnd(u.ownerCode + dayKey(d)),
-        k = dayKey(d);
-      // time: 3-7 h on weekdays, under 1 h at weekends, part of the day so far for today
-      let sec = Math.round((weekend ? 0.3 + r * 0.6 : 3 + r * 4) * 3600);
-      if (today) sec = Math.round((0.5 + r * 2.5) * 3600);
-      const start = new Date(d);
-      start.setHours(9, Math.round(r * 50), 0, 0);
-      const u2 = (S.usage[u.id] = S.usage[u.id] || {});
-      if (!u2[k])
-        u2[k] = {
-          sec,
-          first: start.getTime(),
-          last: Math.min(Date.now(), start.getTime() + sec * 1000 * 1.3),
-          sessions: 1 + Math.round(r * 2),
-        };
-      // calls: 3-9 on weekdays, 0-1 at weekends, fewer so far today
-      const n = weekend ? Math.round(r) : today ? Math.round(r * 4) : 3 + Math.round(r * 6);
-      for (let c = 0; c < n && deals.length; c++) {
-        const o = deals[(c + i) % deals.length],
-          t = start.getTime() + (c + 1) * 50 * 60 * 1000,
-          min = 5 + Math.round(rnd(u.id + k + c) * 30);
-        if (t > Date.now()) break;
-        (S.acts[o.id] = S.acts[o.id] || []).push({
-          k: 'call',
-          x: `Call (${min} min): ${topics[c % topics.length]} ${o.account}`,
-          t,
-          min,
-          uid: u.id,
-          by: u.name,
-          demo: true,
-        });
-      }
-    });
+  S.acts = S.acts || {};
+  Object.keys(S.acts).forEach((id) => {
+    S.acts[id] = S.acts[id].filter((a) => !(a.demo && a.t < oldest));
   });
+  S.users
+    .filter((u) => u.role === 'rep' && u.active !== false)
+    .forEach((u) => {
+      const deals = S.opps.filter((o) => o.owner === u.ownerCode),
+        known = new Set(repCalls(u).map((c) => c.t)),
+        usage = (S.usage[u.id] = S.usage[u.id] || {});
+      lastDays(7).forEach((d, i) => {
+        const today = i === 6,
+          k = dayKey(d),
+          demo = demoDay(u, k),
+          sec = today ? Math.round((0.5 + demo.r * 2.5) * 3600) : demo.sec,
+          start = new Date(d);
+        start.setHours(9, Math.round(demo.r * 50), 0, 0);
+        const day = usage[k];
+        if (!day || (!day.demo && day.sec < 900))
+          usage[k] = {
+            sec: sec + (day ? day.sec : 0),
+            first: Math.min(start.getTime(), now, (day && day.first) || Infinity),
+            last: Math.max(
+              Math.min(now, start.getTime() + sec * 1000 * 1.3),
+              (day && day.last) || 0
+            ),
+            sessions: 1 + Math.round(demo.r * 2) + ((day && day.sessions) || 0),
+            demo: true,
+          };
+        for (let c = 0; c < demo.calls; c++) {
+          const t = start.getTime() + (c + 1) * 50 * 60 * 1000,
+            min = 5 + Math.round(demoRandom(u.id + k + c) * 30),
+            o = deals[(c + i) % deals.length], // a rep without deals gets calls with new customers
+            id = o ? o.id : 'new-' + u.id;
+          if (t > now) break;
+          if (known.has(t)) continue;
+          (S.acts[id] = S.acts[id] || []).push({
+            k: 'call',
+            x: `Call (${min} min): ${topics[c % topics.length]} ${o ? o.account : 'a new customer'}`,
+            t,
+            min,
+            uid: u.id,
+            by: u.name,
+            demo: true,
+          });
+        }
+      });
+    });
   Object.values(S.acts).forEach((list) => list.sort((a, b) => b.t - a.t));
-  S.activitySeeded = true;
   save();
+}
+// Time and calls per day for a rep: { 'YYYY-MM-DD': { sec, calls } }. Real records, plus sample history before this week.
+function activityByDay(u) {
+  const out = {},
+    at = (k) => (out[k] = out[k] || { sec: 0, calls: 0, demoCalls: false });
+  Object.entries((S.usage || {})[u.id] || {}).forEach(([k, d]) => (at(k).sec = d.sec || 0));
+  repCalls(u).forEach((c) => {
+    const d = at(dayKey(new Date(c.t)));
+    d.calls++;
+    if (c.demo) d.demoCalls = true;
+  });
+  const week = dayKey(lastDays(7)[0]);
+  for (let k = demoStart(); k < week; k = dayKey(addDays(keyDate(k), 1))) {
+    const d = at(k),
+      demo = demoDay(u, k);
+    if (d.sec < 900) d.sec += demo.sec;
+    if (!d.demoCalls) d.calls += demo.calls;
+  }
+  return out;
 }
 seedActivityDemo();
 
@@ -207,6 +249,17 @@ function activityTiles(a, extra = '') {
   const tile = (label, value, sub) =>
     `<div class="act-tile"><div class="mut text-xs">${label}</div><div class="text-xl font-bold">${value}</div>${sub ? `<div class="mut text-xs">${sub}</div>` : ''}</div>`;
   return `<div class="act-tiles">${tile('Time in portal today', fmtDur(a.today.sec), a.today.first ? 'Since ' + fmtTime(a.today.first) : 'Not signed in yet')}${tile('Average per day', fmtDur(a.avgSec), 'Last 7 days')}${tile('Calls today', a.today.calls, a.today.mins ? a.today.mins + ' min on calls' : '')}${tile('Calls this week', a.weekCalls, a.weekCallMins ? a.weekCallMins + ' min on calls' : 'Last 7 days')}${extra}</div>`;
+}
+// The rep's latest calls; clicking one opens its deal.
+function recentCalls(u, n) {
+  const rows = repCalls(u)
+    .slice(0, n)
+    .map(
+      (c) =>
+        `<div class="flex gap-2 py-2 border-b${c.opp ? ' r' : ''}" style="border-color:var(--bd)" ${c.opp ? `onclick="nav('opp-detail',${c.opp.id})"` : ''}><span class="ms mut">call</span><div class="flex-1 min-w-0"><div class="truncate">${E(c.x)}</div><small class="mut">${c.opp ? E(c.opp.name) + ' · ' : ''}${ago(c.t)}</small></div></div>`
+    )
+    .join('');
+  return `<div class="mt-3"><b class="text-sm">Recent calls</b>${rows || '<p class="mut mt-2">No calls logged yet.</p>'}</div>`;
 }
 const activityCharts = (u) => repTimeCard(u) + repCallsCard(u);
 
@@ -220,7 +273,7 @@ V.home = () => {
     const me = (S.users || []).find((u) => u.id === S.authUser);
     if (me) {
       const a = repActivity(me);
-      block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><div class="flex items-start gap-2"><b class="flex-1">My activity</b><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${activityTiles(a)}</div>${activityCharts(me)}</div>`;
+      block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><div class="flex items-start gap-2"><b class="flex-1">My activity</b><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${activityTiles(a)}${recentCalls(me, 3)}</div>${activityCharts(me)}</div>`;
     }
   } else {
     const reps = (S.users || []).filter((u) => u.role === 'rep' && u.active !== false),
@@ -260,16 +313,7 @@ V['rep-detail'] = () => {
   const html = repDetailBeforeActivity(),
     u = canViewReps() && repByCode(S.curRep);
   if (!u) return html;
-  const a = repActivity(u),
-    recent = repCalls(u).slice(0, 6);
-  const recentList = recent.length
-    ? recent
-        .map(
-          (c) =>
-            `<div class="flex gap-2 py-2 border-b r" style="border-color:var(--bd)" onclick="${c.opp ? `nav('opp-detail',${c.opp.id})` : ''}"><span class="ms mut">call</span><div class="flex-1 min-w-0"><div class="truncate">${E(c.x)}</div><small class="mut">${c.opp ? E(c.opp.name) + ' · ' : ''}${ago(c.t)}</small></div></div>`
-        )
-        .join('')
-    : '<p class="mut mt-2">No calls logged yet.</p>';
-  const block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><b>Activity</b><div class="mut text-xs">Last active ${a.last ? fmtTime(a.last) + ' · ' + ago(a.last) : 'never'}</div>${activityTiles(a)}<div class="mt-3"><b class="text-sm">Recent calls</b>${recentList}</div></div>${activityCharts(u)}</div>`;
+  const a = repActivity(u);
+  const block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><b>Activity</b><div class="mut text-xs">Last active ${a.last ? fmtTime(a.last) + ' · ' + ago(a.last) : 'never'}</div>${activityTiles(a)}${recentCalls(u, 6)}</div>${activityCharts(u)}</div>`;
   return html.replace('<!--rep-activity-->', block);
 };
