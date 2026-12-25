@@ -1,7 +1,6 @@
 // Opportunity file attachments (IndexedDB): upload, download, remove.
 
-// Opportunity attachments are stored in IndexedDB so file contents do not
-// consume localStorage space. Metadata remains attached to the opportunity.
+// File contents go in IndexedDB to save localStorage space; the details stay on the opportunity.
 const ATTACHMENT_DB = 'sales-cloud-attachments';
 function attachmentStore() {
   return new Promise((resolve, reject) => {

@@ -1,8 +1,5 @@
 // "Others" dropdowns used in popups and quote page.
 
-// ---------------------------------------------------------------------------
-// "Others" dropdowns, approval notes, terms & conditions and approval history
-// ---------------------------------------------------------------------------
 // Popup forms: a dropdown with an "Others" entry that reveals a text box.
 function formOtherSelect(name, options, selected) {
   const opts = options

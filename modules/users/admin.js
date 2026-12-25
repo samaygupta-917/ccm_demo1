@@ -1,6 +1,5 @@
 // Activate / deactivate users and reset passwords.
 
-// User administration: activate / deactivate and reset password
 const manageableRoles = () =>
   S.role === 'ceo' ? ['admin', 'rep'] : S.role === 'admin' ? ['rep'] : [];
 V.users = () =>

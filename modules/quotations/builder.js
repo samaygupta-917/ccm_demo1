@@ -1,8 +1,5 @@
 // 4-step quote builder: pricing, line items, terms and preview.
 
-// ---------------------------------------------------------------------------
-// Quote builder (4-step layout: details & pricing → line items → terms → preview)
-// ---------------------------------------------------------------------------
 const QUOTE_STEPS = [
   'Quote Details & Pricing',
   'Line Items & Discounts',

@@ -1,5 +1,3 @@
-// Contacts page with designation, email and primary-contact flag.
-
 // Contacts page: designation, email, contact number and primary-contact flag (c[5]).
 V.contacts = () =>
   `<div class="flex items-center mb-3"><h1 class="text-xl font-bold flex-1">Contacts</h1><button class="btn btn-p" onclick="openContactForm()">New contact</button></div>` +

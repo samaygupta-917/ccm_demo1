@@ -69,4 +69,4 @@ To start again with fresh demo data, use Settings → Data management.
 - `modules/manifest.json`: the order the modules load in. Do not reorder it; add a new file's path here
 - `public/`: logo only
 
-`app/runtime/crm.js/route.js` joins the files in `modules/` and serves them to the browser. See [FILESTRUCTURE.md](FILESTRUCTURE.md) for the full list.
+`lib/crm-code.js` joins the files in `modules/`, and the page includes them when it loads. See [FILESTRUCTURE.md](FILESTRUCTURE.md) for the full list.

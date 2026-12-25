@@ -1,6 +1,5 @@
 // Slack share (logged on the opportunity timeline).
 
-// Slack share (records the share on the timeline)
 function shareToSlack() {
   const o = cur();
   if (!o) return;

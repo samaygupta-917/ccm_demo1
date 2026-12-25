@@ -1,6 +1,5 @@
 // Opportunity owner assignment and linked documents.
 
-// Opportunity ownership and document references shown consistently in every portal.
 function opportunityDocuments(o) {
   const quotes = (S.quotes || []).filter((q) => q.opp == o.id);
   return quotes.map((q) => {

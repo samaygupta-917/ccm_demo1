@@ -1,6 +1,5 @@
 // Lead status change and delete.
 
-// Leads
 const LEAD_STATUS = ['New', 'Working', 'Qualified', 'Unqualified'];
 V.leads = () =>
   `<div class="flex items-center mb-3"><h1 class="text-xl font-bold flex-1">Leads</h1><button class="btn btn-p" onclick="modal('lead')"><span class="ms">add</span>New lead</button></div>` +

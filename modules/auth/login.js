@@ -1,6 +1,5 @@
 // Users seed, login screen, sign in and sign out.
 
-// Authentication and role-based account administration (prototype/localStorage implementation).
 S.users = S.users || [
   {
     id: 'u-ceo',

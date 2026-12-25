@@ -1,5 +1,3 @@
-// Quotation status shown on the opportunity page.
-
 // Quotation status on the opportunity page (header item + side card).
 function quoteStatusInfo(q) {
   const s = q.status;

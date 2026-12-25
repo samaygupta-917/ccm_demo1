@@ -1,6 +1,5 @@
 // Portal-specific navigation and record access.
 
-// Portal-specific navigation and record access.
 const originalNav = nav;
 nav = function (v, id) {
   // check the deal being opened before switching to it, so a blocked attempt leaves the current page alone

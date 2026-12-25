@@ -1,6 +1,5 @@
 // Contact edit and delete.
 
-// Contacts: edit and delete
 V.contacts = () =>
   `<div class="flex items-center mb-3"><h1 class="text-xl font-bold flex-1">Contacts</h1><button class="btn btn-p" onclick="openContactForm()">New contact</button></div>` +
   table(

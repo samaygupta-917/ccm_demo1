@@ -1,6 +1,5 @@
 // Invoice terms block and mark-as-paid.
 
-// Invoices: record payment after the invoice has been submitted
 const baseInvoiceDetail = V['invoice-detail'];
 function invoiceTermsBlock(i) {
   const tnc = i.tnc || effectiveTnc(S.quotes.find((q) => q.no === i.quoteNo));

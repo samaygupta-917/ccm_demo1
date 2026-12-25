@@ -1,7 +1,5 @@
 // Portal picker added to the header.
 
-// Preserve the prototype's opportunity detail UI and add clickable quote/invoice history.
-// Add portal picker without changing the existing header layout.
 const rolePicker = document.createElement('select');
 rolePicker.id = 'role-switch';
 rolePicker.className = 'inp';

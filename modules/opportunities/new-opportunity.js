@@ -1,6 +1,6 @@
 // New opportunity and contact-role popups, priorities and extended save.
 
-// New-opportunity and add-contact-role popups (replaces the base `modal` for these two keys).
+// Replaces the base `modal` for these two popups.
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 const OPP_TYPES = ['New Business', 'Existing Business – Upsell', 'Renewal'];
 const CONTACT_ROLES = [

@@ -1,5 +1,6 @@
 import Script from 'next/script';
 import Overlays from '@/components/shared/Overlays';
+import { crmCode } from '@/lib/crm-code';
 
 const prototypeShell = String.raw`<header class="sticky z-30 card" style="top:env(safe-area-inset-top,0px);border-radius:0;border-width:0 0 1px">
  <div id="hdr-row" class="flex items-center gap-3 px-3 py-2">
@@ -28,7 +29,11 @@ export default function CrmShell() {
     <>
       <div dangerouslySetInnerHTML={{ __html: prototypeShell }} />
       <Overlays />
-      <Script src="/runtime/crm.js" strategy="afterInteractive" />
+      <Script
+        id="crm-code"
+        strategy="afterInteractive"
+        dangerouslySetInnerHTML={{ __html: crmCode() }}
+      />
     </>
   );
 }

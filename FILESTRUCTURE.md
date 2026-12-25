@@ -8,8 +8,6 @@ ceph-crm/
 │  │  ├─ rep/page.js
 │  │  ├─ admin/page.js
 │  │  └─ ceo/page.js
-│  ├─ api/health/route.js        liveness check
-│  ├─ runtime/crm.js/route.js    joins modules/ in manifest order and serves it as /runtime/crm.js
 │  ├─ globals.css                styles, responsive layer
 │  ├─ layout.js                  root layout, fonts, viewport
 │  └─ page.js
@@ -17,6 +15,7 @@ ceph-crm/
 │  ├─ layout/CrmShell.js         header, nav, main mount; loads the runtime
 │  └─ shared/Overlays.js         #modal and #toast mounts
 ├─ lib/
+│  ├─ crm-code.js                joins modules/ in manifest order; CrmShell puts the result in the page
 │  ├─ currency.js
 │  ├─ database.js
 │  └─ permissions.js

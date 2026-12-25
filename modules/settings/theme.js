@@ -1,6 +1,5 @@
 // Theme (System / Light / Dark), settings and help panels.
 
-// Theme (System / Light / Dark), stored per browser
 const getTheme = () => {
   try {
     return localStorage.getItem('sc-theme') || 'system';

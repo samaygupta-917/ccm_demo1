@@ -1,5 +1,3 @@
-// Cross-tab sync through the storage event.
-
 // Cross-tab sync: quotations, approvals, invoices and CRM records are shared; login stays tab-specific.
 addEventListener('storage', (e) => {
   if (e.key !== KEY || !e.newValue) return;

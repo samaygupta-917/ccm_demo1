@@ -1,6 +1,5 @@
 // App launcher and favourites.
 
-// Header: app launcher, favourites, settings, help, theme and keyboard shortcut
 const APP_ICONS = {
   home: 'home',
   leads: 'person_search',

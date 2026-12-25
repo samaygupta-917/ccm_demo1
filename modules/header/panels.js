@@ -1,9 +1,5 @@
 // Header dropdowns: notifications, user menu and header refresh.
 
-// ---------------------------------------------------------------------------
-// Action completion: notifications, user menu, Slack share, leads, contacts,
-// user administration and invoice payment. Prototype/localStorage implementation.
-// ---------------------------------------------------------------------------
 const logOpp = (id, k, x) => {
   (S.acts[id] = S.acts[id] || []).unshift({ k, x, t: Date.now(), by: roleNow().name });
 };

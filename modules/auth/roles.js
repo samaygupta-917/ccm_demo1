@@ -1,6 +1,5 @@
 // Role config, visibility rules and portal switching.
 
-// Ceph CRM extensions: portals, price controls, approvals, invoice history.
 const ROLE_CFG = {
   rep: { label: 'Rep portal', owner: 'AL', limit: 0, name: 'Alex Lee' },
   admin: { label: 'Admin portal', owner: 'SC', limit: 5, name: 'Sara Chen' },
