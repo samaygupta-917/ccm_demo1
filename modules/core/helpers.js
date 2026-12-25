@@ -70,3 +70,10 @@ const ago = (t) => {
 };
 const days = (s) => Math.round((new Date(s + 'T00:00') - new Date(D(0) + 'T00:00')) / 864e5);
 const clone = (x) => JSON.parse(JSON.stringify(x));
+// Local calendar day as 'YYYY-MM-DD'.
+const dayKey = (d = new Date()) =>
+  d.getFullYear() +
+  '-' +
+  String(d.getMonth() + 1).padStart(2, '0') +
+  '-' +
+  String(d.getDate()).padStart(2, '0');

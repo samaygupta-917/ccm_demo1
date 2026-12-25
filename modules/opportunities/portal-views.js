@@ -22,15 +22,17 @@ function dashList(rows, fmt = M) {
     )
     .join('')}</div>`;
 }
-// Columns over time: cols = [{ label, value }]. Labels only on the latest and the highest column.
+// Columns over time: cols = [{ label, short, value }]. Figures only on the latest and the highest column
+// (just the highest when there are many); pointing at a column shows its own.
 function dashColumns(cols, fmt = M) {
   const mx = Math.max(1, ...cols.map((c) => c.value)),
     hi = cols.reduce((b, c, i) => (c.value > cols[b].value ? i : b), 0),
-    last = cols.length - 1;
-  return `<div class="vc">${cols
+    n = cols.length,
+    dense = n > 12;
+  return `<div class="vc${dense ? ' dense' : ''}">${cols
     .map(
       (c, i) =>
-        `<div class="vc-col" title="${E(c.label)}: ${fmt(c.value)}"><div class="vc-val">${(i === hi || i === last) && c.value ? fmt(c.value) : ''}</div><div class="vc-bar-wrap"><div class="vc-bar" style="height:${c.value ? Math.max(2, (c.value / mx) * 100) : 0}%"></div></div><div class="vc-label">${E(c.label)}</div></div>`
+        `<div class="vc-col" title="${E(c.label)}: ${fmt(c.value)}"><div class="vc-val">${(i === hi || (!dense && i === n - 1)) && c.value ? fmt(c.value) : ''}</div><div class="vc-bar-wrap"><div class="vc-bar" style="height:${c.value ? Math.max(2, (c.value / mx) * 100) : 0}%"></div></div><div class="vc-label">${showLabel(i, n) ? E(c.short || c.label) : '&nbsp;'}</div></div>`
     )
     .join('')}</div>`;
 }
@@ -57,18 +59,7 @@ V.home = () => {
       (q) => q.status === 'Pending Admin Approval' || q.status === 'Pending CEO Approval'
     ),
     invCount = S.invoices.filter((i) => all.some((o) => o.id == i.opp)).length;
-  // won revenue by close month, last six months up to this month
-  const now = new Date(),
-    months = [...Array(6)].map((_, k) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - 5 + k, 1);
-      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-      return {
-        label: d.toLocaleDateString('en-IN', { month: 'short' }),
-        value: wonDeals
-          .filter((o) => String(o.close).slice(0, 7) === key)
-          .reduce((a, o) => a + o.amount, 0),
-      };
-    });
+  const now = new Date();
   const byStage = ST.slice(0, 5).map((st, i) => {
     const d = open.filter((o) => o.stage === i);
     return {
@@ -96,7 +87,7 @@ V.home = () => {
   return `<div class="mb-4 flex flex-wrap items-end gap-3"><div class="flex-1"><h1 class="text-2xl font-bold">Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening'}, ${E(roleNow().name)}</h1><p class="mut">${open.length} active deals · ${S.tasks.length} open tasks · ${pending.length} quotations awaiting approval${canSeeInvoices() ? ` · ${invCount} invoices` : ''}${rep && scope === 'team' ? ` · showing ${E(oppTeamName({ owner: roleNow().owner }) || 'your team')}` : ''}</p></div>${scopeToggle}</div>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">${kp('Open pipeline', M(pipe), open.length + ' active deals')}${kp('Weighted forecast', M(weighted), 'Stage-weighted expected revenue', pipe ? (weighted / pipe) * 100 : 0)}${kp('Closed won revenue', M(won), wonDeals.length + (wonDeals.length === 1 ? ' won deal' : ' won deals'))}${kp('Win rate', winRate + '%', `${wonDeals.length} won of ${wonDeals.length + lostDeals.length} closed`, winRate)}</div>
 <!--dash-activity-->
-<div class="grid lg:grid-cols-2 gap-3 mb-3">${dashCard('Pipeline by stage', 'Open deal value at each stage · click to open the list', dashList(byStage))}${dashCard('Won revenue by month', 'Closed won deals by close month, last 6 months', dashColumns(months))}</div>
+<div class="grid lg:grid-cols-2 gap-3 mb-3">${dashCard('Pipeline by stage', 'Open deal value at each stage · click to open the list', dashList(byStage))}${wonRevenueCard(wonDeals)}</div>
 <div class="grid lg:grid-cols-2 gap-3 mb-3">${dashCard('Top deals', 'Five largest open opportunities', dashList(top.map((o) => ({ label: o.name, value: o.amount, sub: o.account + ' · ' + ST[o.stage], click: `nav('opp-detail',${o.id})` }))))}${dashCard('<span class="inline-flex items-center gap-1"><span class="ms" style="color:var(--warn)">warning</span>Churn watchlist</span>', `${riskAll.length} ${riskAll.length === 1 ? 'deal' : 'deals'} at risk · renewals, support and high-risk flags`, churnBody)}</div>
 <!--dash-board-->
 <div class="grid lg:grid-cols-2 gap-3"><div class="card p-4"><b>Closing soon</b>${table(

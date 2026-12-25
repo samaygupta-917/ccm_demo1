@@ -3537,3 +3537,44 @@ button.ai-row:hover b {
     display: none !important;
   }
 }
+
+/* Period filter on the graphs */
+.cf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.cf .seg button {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.cf .seg button:focus-visible {
+  outline: 2px solid var(--pr);
+  outline-offset: -4px;
+}
+.cf .seg button.on:focus-visible {
+  outline-color: var(--on-pr);
+}
+.cf-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cf-dates .inp {
+  width: 136px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.cf-dates .btn {
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.vc.dense {
+  gap: 3px;
+}
+.vc-label {
+  white-space: nowrap;
+}

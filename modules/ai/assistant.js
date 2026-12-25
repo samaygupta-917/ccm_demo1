@@ -390,3 +390,6 @@ render = function () {
   return r;
 };
 addEventListener('hashchange', () => setTimeout(syncAssistant, 0));
+
+// This is the last module. Draw once more so a refreshed page also has the sections added by later modules.
+if (S.authUser && !clientRoute()) render();

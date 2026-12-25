@@ -35,7 +35,7 @@ These logins are for the demo only and are checked in the browser. Add server-si
 - **Opportunities:** board and list views, stages, tasks, files, activity and team view
 - **Quotations:** quote builder, discount approval, customer link and e-signature
 - **Invoices:** GST invoices, part payments, overdue reminders and a client payment page
-- **Dashboard:** pipeline, forecast, rep activity and targets
+- **Dashboard:** pipeline, forecast, rep activity and targets. Graphs over time can show a week, month, year or custom dates
 - **Assistant:** fixed questions with built-in answers from the CRM data. It does not use an AI service
 - **Appearance:** light, dark or system theme
 
