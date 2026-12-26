@@ -1513,56 +1513,194 @@ main#app {
 }
 .sf-rel {
   border: 1px solid var(--bd);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--card);
+  box-shadow: var(--sh-sm);
   overflow: hidden;
 }
 .sf-rel-h {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  background: var(--hov);
+  min-height: 46px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--tx) 5%, var(--card));
+}
+.sf-rel-h b {
+  font-size: 14px;
+}
+.sf-rel-h .btn {
+  padding: 3px 10px;
 }
 .sf-ic {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 5px;
   display: grid;
   place-items: center;
   color: #fff;
 }
 .sf-ic .ms {
-  font-size: 18px;
+  font-size: 17px;
+}
+.sf-fold {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--bd);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--mut);
+  cursor: pointer;
+}
+.sf-fold:hover {
+  color: var(--pr);
+  border-color: var(--pr);
+}
+.sf-fold.shut .ms {
+  transform: rotate(-90deg);
 }
 .sf-rel-b {
   padding: 2px 12px 6px;
+  border-top: 1px solid var(--bd);
 }
 .sf-rec {
-  padding: 8px 0;
+  padding: 9px 0;
   border-bottom: 1px solid var(--bd);
   font-size: 12.5px;
 }
-.sf-rec:last-child {
+.sf-rec:last-child,
+.sf-rec > .sf-rec {
   border-bottom: 0;
+}
+.sf-rec > .sf-rec {
+  padding: 0;
+}
+.sf-link {
+  color: var(--pr);
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sf-link:hover {
+  text-decoration-style: solid;
 }
 .sf-kv {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 118px minmax(0, 1fr);
   gap: 6px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 .sf-kv > :first-child {
   color: var(--mut);
 }
+.sf-kv > :last-child {
+  overflow-wrap: anywhere;
+}
 .sf-viewall {
   display: block;
-  text-align: center;
+  width: 100%;
   padding: 8px;
+  border: 0;
   border-top: 1px solid var(--bd);
+  background: none;
   color: var(--pr);
   cursor: pointer;
-  font-size: 13px;
+  font: inherit;
+  text-align: center;
+}
+.sf-viewall:hover {
+  background: var(--hov);
+}
+
+/* Sub-tabs of the open opportunity, and the pages they show */
+.sub-tabs {
+  gap: 0;
+  align-items: stretch;
+  padding: 0 12px;
+  background: var(--card);
+}
+.sub-tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  border-right: 1px solid var(--bd);
+  border-bottom: 2px solid transparent;
+  padding-right: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.sub-tab > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sub-tab .ms {
+  font-size: 16px;
+}
+.sub-tab .rec-tab-x .ms {
+  font-size: 14px;
+}
+.sub-tab:hover {
+  background: var(--hov);
+}
+.sub-tab.on {
+  color: var(--pr);
+  border-bottom-color: var(--pr);
+}
+.sf-link:focus-visible,
+.sf-viewall:focus-visible,
+.sf-fold:focus-visible,
+.sub-tab button:focus-visible {
+  outline: 2px solid var(--pr);
+  outline-offset: -2px;
+}
+.sub-page {
+  overflow: hidden;
+}
+.sub-page-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--bd);
+}
+.sub-form,
+.sub-line {
+  padding: 14px 16px;
+}
+.sub-form + .sub-line,
+.sub-line + .sub-line {
+  border-top: 1px solid var(--bd);
+}
+.sub-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px 24px;
+  padding: 16px;
+}
+.sub-facts dt {
+  color: var(--mut);
+  font-size: 12px;
+}
+.sub-facts dd {
+  margin-top: 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 /* Quote page action bar */

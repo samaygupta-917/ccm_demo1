@@ -28,7 +28,8 @@ ceph-crm/
 │  ├─ accounts/                  accounts, account-info
 │  ├─ contacts/                  contacts, mobile, primary, edit
 │  ├─ opportunities/             board, fields, detail, attachments, modals,
-│  │                             new-opportunity, portal-views, ownership, slack, tabs, permissions, record-page, files-upload
+│  │                             new-opportunity, portal-views, ownership, slack, tabs, permissions, record-page, files-upload,
+│  │                             sub-tabs (cards on the right of a deal and the sub-tabs they open)
 │  ├─ products/                  products, catalogue-view, price-book (tiers, bundles, min/max)
 │  ├─ quotations/                quote-base, records, builder, list-view, status, discount-policy, quote-flow,
 │  │                             cart, send-quote (email/WhatsApp, customer link #cq/, tracking, expiry)

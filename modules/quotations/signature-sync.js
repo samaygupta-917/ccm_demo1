@@ -58,7 +58,9 @@ addEventListener('storage', (e) => {
   if (e.key !== KEY || clientRoute()) return;
   syncOpenQuoteFromStore();
   if (
-    ['quote', 'opp-detail', 'invoice-detail', 'invoices'].includes(location.hash.slice(1)) &&
+    ['quote', 'opp-detail', 'opp-item', 'invoice-detail', 'invoices'].includes(
+      location.hash.slice(1)
+    ) &&
     S.authUser
   )
     render();

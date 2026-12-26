@@ -89,7 +89,7 @@ function setFileFilter(c) {
 function fileRow(f) {
   return `<div class="sf-rec flex items-center gap-2"><span class="ms mut">${f.link ? 'link' : attachmentIcon(f.name)}</span><div class="min-w-0 flex-1"><a class="rep-link break-words" onclick="downloadOppFile('${E(f.id)}')">${E(f.name)}</a><div class="mut text-xs">${f.cat ? `<span class="chip">${E(f.cat)}</span> ` : ''}${f.addedAt ? whenText(f.addedAt) + ' · ' : ''}${f.link ? 'Link' : formatFileSize(f.size)}${f.by ? ' · ' + E(f.by) : ''}</div></div><button class="hdr-ic" style="width:28px;height:28px" title="${f.link ? 'Open link' : 'Download'}" aria-label="Download ${E(f.name)}" onclick="downloadOppFile('${E(f.id)}')"><span class="ms" style="font-size:18px">${f.link ? 'open_in_new' : 'download'}</span></button><button class="hdr-ic" style="width:28px;height:28px" title="Remove" aria-label="Remove ${E(f.name)}" onclick="removeOppFile('${E(f.id)}')"><span class="ms" style="font-size:18px">delete</span></button></div>`;
 }
-function filesCardBody(files) {
+function filesCardBody(files, max = 8) {
   const flt = S.fileFilter || 'All',
     cats = [...new Set(files.map((f) => f.cat).filter(Boolean))],
     shown = files.filter((f) => flt === 'All' || f.cat === flt);
@@ -103,9 +103,9 @@ function filesCardBody(files) {
     (cats.length > 1
       ? `<div class="flex gap-1 flex-wrap my-2">${['All', ...cats].map((c) => `<button type="button" class="btn ${c === flt ? 'btn-p' : ''}" style="padding:2px 10px;font-size:12px" onclick="setFileFilter('${E(c)}')">${E(c)}</button>`).join('')}</div>`
       : '') +
-    shown.slice(0, 8).map(fileRow).join('') +
-    (shown.length > 8
-      ? `<div class="mut text-xs mt-1">and ${shown.length - 8} more · View All</div>`
+    shown.slice(0, max).map(fileRow).join('') +
+    (shown.length > max
+      ? `<div class="mut text-xs mt-1">and ${shown.length - max} more · View All</div>`
       : '')
   );
 }

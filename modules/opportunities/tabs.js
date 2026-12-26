@@ -1,7 +1,6 @@
 // Open-record tabs: rename (double-click, pencil or F2), Alt+1..9 to switch, and the first render.
 
-const tabIsActive = (id) =>
-  ['#opp-detail', '#quote'].includes(location.hash) && String(S.cur) === String(id);
+const tabIsActive = (id) => (dealOnScreen() || {}).id == id;
 
 // Tabs the signed-in person is allowed to see, in bar order.
 function visibleTabIds() {
@@ -27,14 +26,10 @@ function drawOppTabs() {
     header.appendChild(bar);
   }
   S.openTabs = S.openTabs || [];
-  // Opening an opportunity (from anywhere) adds it to the tab bar.
-  if (
-    location.hash === '#opp-detail' &&
-    S.cur &&
-    S.opps.some((o) => o.id == S.cur) &&
-    !S.openTabs.includes(S.cur)
-  ) {
-    S.openTabs.push(S.cur);
+  // Opening an opportunity, or one of its quotes or invoices, adds it to the tab bar.
+  const deal = S.authUser && dealOnScreen();
+  if (deal && teamVisibleOpps().includes(deal) && !S.openTabs.includes(deal.id)) {
+    S.openTabs.push(deal.id);
     save();
   }
   const tabs = visibleTabIds();
@@ -44,9 +39,10 @@ function drawOppTabs() {
       const label = tabLabel(id);
       const hint = i < 9 ? ` (Alt+${i + 1})` : '';
       const key = i < 9 ? `<kbd>${i + 1}</kbd>` : '';
-      return `<div class="rec-tab ${tabIsActive(id) ? 'on' : ''}" data-id="${id}" title="${E(label)}${hint}" onclick="nav('opp-detail',${id})" ondblclick="renameOppTab(${id},event)"><span class="ms">handshake</span>${key}<span class="rec-tab-name">${E(label)}</span><button class="rec-tab-x" aria-label="Rename tab" title="Rename tab" onclick="renameOppTab(${id},event)"><span class="ms" style="font-size:14px">edit</span></button><button class="rec-tab-x" aria-label="Close tab" onclick="closeOppTab(${id},event)"><span class="ms">close</span></button></div>`;
+      return `<div class="rec-tab ${tabIsActive(id) ? 'on' : ''}" data-id="${id}" title="${E(label)}${hint}" onclick="openDealTab(${id})" ondblclick="renameOppTab(${id},event)"><span class="ms">handshake</span>${key}<span class="rec-tab-name">${E(label)}</span><button class="rec-tab-x" aria-label="Rename tab" title="Rename tab" onclick="renameOppTab(${id},event)"><span class="ms" style="font-size:14px">edit</span></button><button class="rec-tab-x" aria-label="Close tab" onclick="closeOppTab(${id},event)"><span class="ms">close</span></button></div>`;
     })
     .join('');
+  drawSubTabs();
 }
 
 function setTabName(id, name) {
@@ -100,10 +96,11 @@ function closeOppTab(id, ev) {
   const wasActive = tabIsActive(id);
   S.openTabs.splice(i, 1);
   if (S.tabNames) delete S.tabNames[id];
+  if (S.subTabs) delete S.subTabs[id];
   save();
   if (!wasActive) return drawOppTabs();
   const next = S.openTabs[i] ?? S.openTabs[i - 1];
-  next ? nav('opp-detail', next) : nav('opps');
+  next ? openDealTab(next) : nav('opps');
 }
 
 // Alt+1 ... Alt+9 jump to the nth open tab. F2 renames the tab you are on.
@@ -122,7 +119,7 @@ addEventListener('keydown', (e) => {
   const id = visibleTabIds()[Number(m[1]) - 1];
   if (id == null) return;
   e.preventDefault();
-  nav('opp-detail', id);
+  openDealTab(id);
 });
 
 const renderWithoutTabs = render;

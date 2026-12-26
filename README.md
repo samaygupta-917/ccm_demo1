@@ -32,7 +32,7 @@ These logins are for the demo only and are checked in the browser. Add server-si
 
 ## Features
 
-- **Opportunities:** board and list views, stages, tasks, files, activity and team view
+- **Opportunities:** board and list views, tabs with sub-tabs for quotes, invoices and related lists, stages, tasks, files, activity and team view
 - **Quotations:** quote builder, discount approval, customer link and e-signature
 - **Invoices:** GST invoices, part payments, overdue reminders and a client payment page
 - **Dashboard:** pipeline, forecast, rep activity and targets. Graphs over time can show a week, month, year or custom dates

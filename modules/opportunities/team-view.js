@@ -54,7 +54,7 @@ const TEAM_VIEW_KEEP = ['Follow', 'Following', 'Printable view', 'Share'];
 function applyTeamView() {
   const app = document.getElementById('app');
   if (!app) return;
-  const o = location.hash === '#opp-detail' ? cur() : null;
+  const o = ['#opp-detail', '#opp-item'].includes(location.hash) ? cur() : null;
   const ro = !!(S.authUser && o && !canEditOpp(o));
   app.classList.toggle('ro-opp', ro);
   if (!ro || app.querySelector('.ro-banner')) return;

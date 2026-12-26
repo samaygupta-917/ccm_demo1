@@ -14,9 +14,15 @@ addEventListener('storage', (e) => {
       }
     }
     if (
-      ['approvals', 'quotes', 'invoices', 'opp-detail', 'quote', 'invoice-detail'].includes(
-        location.hash.slice(1)
-      )
+      [
+        'approvals',
+        'quotes',
+        'invoices',
+        'opp-detail',
+        'opp-item',
+        'quote',
+        'invoice-detail',
+      ].includes(location.hash.slice(1))
     )
       render();
   } catch (err) {
