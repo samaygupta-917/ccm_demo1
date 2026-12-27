@@ -1,6 +1,16 @@
 // Quotation status on the opportunity page (header item + side card).
+// A default quote with no discount and no price below the minimum can go to the client without approval.
+const quoteIsReady = (q) =>
+  !!q &&
+  !!(q.isDefault || q.standard) &&
+  q.status === 'Draft' &&
+  q.items.length > 0 &&
+  q.items.every((i) => !+i.d) &&
+  // a multi-year price is checked per year
+  !belowProductFloor({ items: q.items.map((i) => ({ ...i, p: i.p / (q.years || 1) })) }).length;
 function quoteStatusInfo(q) {
   const s = q.status;
+  if (quoteIsReady(q)) return { tone: 'ok', text: 'Ready to send' };
   if (s === 'Approved') return { tone: 'ok', text: 'Approved' };
   if (s === 'Sent to client') return { tone: 'ok', text: 'Approved · Sent to client' };
   if (s === 'Paid') return { tone: 'ok', text: 'Paid' };

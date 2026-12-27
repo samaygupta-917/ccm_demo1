@@ -120,6 +120,7 @@ function sub(e, k) {
     render();
   }
   if (k == 'partner') {
+    if (!canAddPartner()) return toast(NO_ADD_PARTNER_MSG);
     (cur().partners = cur().partners || []).push(v);
     save();
     toast('Partner added');

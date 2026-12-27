@@ -7,6 +7,11 @@ function approvalBanner(q, inv) {
       .filter(Boolean)
       .map((l) => `<div>${l}</div>`)
       .join('')}</div></div>`;
+  if (q.autoApproved)
+    return box('ok', 'verified', 'Default quote', [
+      `Released on ${whenText(q.approvedAt)}. It is at standard price, so it did not need approval.`,
+      inv && canSeeInvoices() ? `Invoice ${E(inv.invoiceNo)} generated` : '',
+    ]);
   if (['Approved', 'Sent to client', 'Paid'].includes(q.status))
     return box('ok', 'verified', 'Approval granted', [
       `Approved by <b>${E(q.approvedBy || '')}</b> on ${whenText(q.approvedAt)}`,

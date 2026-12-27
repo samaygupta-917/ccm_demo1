@@ -25,6 +25,14 @@ const DEMO_OPEN = [
   'analytics rollout',
   'security upgrade',
 ];
+// The next step of each open sample deal, by stage.
+const DEMO_NEXT = [
+  'Book a discovery call',
+  'Confirm budget and decision maker',
+  'Run a product demo',
+  'Send the proposal',
+  'Agree final price and terms',
+];
 // Days since each won deal closed: four in the last week, three more in the last month, then one a month.
 const demoWonDays = (i) => [
   i % 7,
@@ -37,32 +45,32 @@ const demoWonDays = (i) => [
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((m) => Math.round(30.4 * m) + (i % 9)),
 ];
 
+// ago: days since the close date (negative for a date still to come)
+function addDemoDeal(owner, account, what, stage, ago, amount) {
+  const value = Math.round(amount / 5000) * 5000;
+  S.opps.push({
+    id: Math.max(0, ...S.opps.map((o) => o.id)) + 1,
+    name: `${account.split(' ')[0]} ${what}`,
+    account,
+    amount: value,
+    stage,
+    close: '',
+    owner,
+    next: DEMO_NEXT[stage] || '',
+    items: [{ n: 'Platform licence', c: 'GEN-100', p: value, q: 1, d: 0 }],
+    socials: { linkedin: '', instagram: '', facebook: '', x: '' },
+    attachments: [],
+    demo: { ago, stage, close: '' },
+  });
+}
 // Runs once: adds the sample deals.
 function addDemoDeals() {
   if (S.demoDealsSeeded) return;
-  let id = Math.max(0, ...S.opps.map((o) => o.id));
   TEAM_ROSTER.forEach(([, owner], i) => {
     const mine = S.opps.filter((o) => o.owner === owner),
       accounts = [...new Set(mine.map((o) => o.account))];
     if (!accounts.length) return;
-    const add = (n, what, stage, ago, amount) => {
-      const account = accounts[n % accounts.length],
-        value = Math.round(amount / 5000) * 5000;
-      S.opps.push({
-        id: ++id,
-        name: `${account.split(' ')[0]} ${what}`,
-        account,
-        amount: value,
-        stage,
-        close: '',
-        owner,
-        next: stage < 5 ? 'Follow-up call' : '',
-        items: [{ n: 'Platform licence', c: 'GEN-100', p: value, q: 1, d: 0 }],
-        socials: { linkedin: '', instagram: '', facebook: '', x: '' },
-        attachments: [],
-        demo: { ago, stage, close: '' },
-      });
-    };
+    const add = (n, ...deal) => addDemoDeal(owner, accounts[n % accounts.length], ...deal);
     // the monthly deals are bigger than the recent ones, so the months look balanced on the graph
     demoWonDays(i).forEach((ago, n) => {
       const r = demoRandom(owner + n);
@@ -93,13 +101,41 @@ function addDemoDeals() {
   });
   S.demoDealsSeeded = true;
 }
+// Runs once: every demo rep gets up to three open deals whose close date has passed.
+const DEMO_EXPIRED = [
+  ['reporting upgrade', 1, 6],
+  ['data backup plan', 3, 13],
+  ['user training', 2, 21],
+];
+function addExpiredDeals() {
+  if (S.demoExpiredSeeded) return;
+  TEAM_ROSTER.forEach(([, owner], i) => {
+    const mine = S.opps.filter((o) => o.owner === owner),
+      accounts = [...new Set(mine.map((o) => o.account))],
+      have = mine.filter((o) => o.stage < 5 && !o.lost && o.close && days(o.close) < 0).length;
+    if (!accounts.length) return;
+    DEMO_EXPIRED.slice(0, Math.max(0, 3 - have)).forEach(([what, stage, ago], n) =>
+      addDemoDeal(
+        owner,
+        accounts[(n + 1) % accounts.length],
+        what,
+        stage,
+        ago + (i % 5),
+        60000 + demoRandom(owner + 'late' + n) * 120000
+      )
+    );
+  });
+  S.demoExpiredSeeded = true;
+}
 // Runs on every load: keeps the dates current. A deal whose date or stage was changed by someone is left alone.
 function moveDemoDates() {
   S.opps.forEach((o) => {
+    if (o.demo && o.next === 'Follow-up call') o.next = DEMO_NEXT[o.stage] || ''; // text used by an earlier version
     if (!o.demo || o.close !== o.demo.close || o.stage !== o.demo.stage || o.lost) return;
     o.close = o.demo.close = dayKey(addDays(new Date(), -o.demo.ago));
   });
 }
 addDemoDeals();
+addExpiredDeals();
 moveDemoDates();
 save();

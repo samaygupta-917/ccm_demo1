@@ -73,7 +73,7 @@ const plainRow = (cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</
 
 // Each entry is one card on the right of the deal and one "View All" page.
 // rows(o): the records · card(r, o): one record on the card · heads + line(r, o): the full table
-// add: [label, script] button · body(o): a page of its own instead of a table
+// foot(o): something extra below the records · add: [label, script] button · body(o): a page of its own instead of a table
 const REL_LISTS = {
   contacts: {
     title: 'Contact Roles',
@@ -100,7 +100,7 @@ const REL_LISTS = {
     icon: 'handshake',
     color: '#c2410c',
     rows: (o) => o.partners || [],
-    add: () => ['Add', "modal('partner')"],
+    add: () => (canAddPartner() ? ['Add', "modal('partner')"] : null),
     card: (p) => `<b>${E(p.name)}</b>${kv('Partner Type', E(p.type || '–'))}`,
     heads: ['Partner', 'Type'],
     line: (p) => plainRow([`<b>${E(p.name)}</b>`, E(p.type || '–')]),
@@ -149,6 +149,7 @@ const REL_LISTS = {
         views = q.views || [];
       return `${subLink(o, 'quote:' + q.no, q.no)}${q.isDefault ? ' <span class="chip">Default</span>' : ''}${kv('Quote Name', E(q.name || '–'))}${kv('Status', quoteStatusChip(q))}${kv('Price', `<b>${M(quoteTotal(q))}</b>`)}${sent ? kv('Sent', E((sent.channel === 'email' ? 'Email' : 'WhatsApp') + ' · ' + sent.to)) : ''}${views.length ? kv('Opened', `${views.length}× · ${ago(views[views.length - 1].at)}`) : ''}${q.customer ? kv('Customer', E(q.customer.status)) : ''}${kv('Expiration Date', q.exp ? fd(q.exp) : '–')}`;
     },
+    foot: defaultQuotesHtml,
     heads: ['Quote', 'Name', 'Status', 'Discount', 'Total', 'Expires'],
     line: (q, o) =>
       subRow(o, 'quote:' + q.no, [
@@ -270,7 +271,7 @@ function relCard(o, id, l) {
           .map((r) => `<div class="sf-rec">${l.card(r, o)}</div>`)
           .join(
             ''
-          )}</div><button type="button" class="sf-viewall" onclick="openSub(${o.id},'list:${id}')">View All</button>`
+          )}</div>${l.foot ? l.foot(o) : ''}<button type="button" class="sf-viewall" onclick="openSub(${o.id},'list:${id}')">View All</button>`
       : ''
   }</div></section>`;
 }
@@ -344,11 +345,13 @@ function openSub(id, key) {
   if (!key) return nav('opp-detail', o.id);
   const ref = subRef(key);
   if (key.startsWith('quote:')) {
+    const editing = quoteEditing[ref]; // still being edited when its sub-tab was left
     openQuoteRecord(ref);
     const mine = quoteEdits[ref];
     delete quoteEdits[ref];
     if (mine && S.qd && S.qd.no === ref && mine.status === S.qd.status) {
       S.qd = mine;
+      if (editing) quoteEditing[ref] = true;
       if (location.hash === '#quote') render();
     }
     return;
@@ -528,7 +531,7 @@ V['opp-item'] = () => {
     l.body
       ? l.body(o)
       : rows.length
-        ? `<div class="overflow-x-auto"><table><thead><tr>${l.heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => l.line(r, o)).join('')}</tbody></table></div>`
+        ? `<div class="overflow-x-auto"><table><thead><tr>${l.heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => l.line(r, o)).join('')}</tbody></table></div>${l.foot ? l.foot(o) : ''}`
         : '<p class="mut sub-line">Nothing here yet.</p>'
   );
 };

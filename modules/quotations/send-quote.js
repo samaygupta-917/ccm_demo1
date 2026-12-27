@@ -62,7 +62,8 @@ const phoneDigits = (p) => {
   return d.length === 10 ? '91' + d : d; // 10-digit Indian numbers get +91
 };
 const quoteExpired = (q) => !q.customer && !['Paid'].includes(q.status) && q.exp && days(q.exp) < 0;
-const quoteIsSendable = (q) => ['Approved', 'Sent to client', 'Paid'].includes(q.status);
+const quoteIsSendable = (q) =>
+  ['Approved', 'Sent to client', 'Paid'].includes(q.status) || quoteIsReady(q);
 
 // How the client signs: 'link' (accept and e-sign online) or 'pdf' (download, sign by hand, upload).
 // Chosen in the Send dialog; the customer page then offers only that method.
@@ -108,6 +109,7 @@ function copyQuoteLink() {
   if (!q) return;
   const l = quoteLink(q),
     m = $('#modal [name=mode]');
+  releaseReadyQuote(q);
   patchQuote(q.no, { token: quoteToken(q), signMode: m ? m.value : quoteSignMode(q) });
   if (!quoteLinkSaved(q))
     return toast(
@@ -117,6 +119,7 @@ function copyQuoteLink() {
     () => toast('Link copied'),
     () => prompt('Copy this link', l)
   );
+  render();
 }
 function doSendQuote(e) {
   e.preventDefault();
@@ -134,6 +137,7 @@ function doSendQuote(e) {
       : `https://wa.me/${phoneDigits(to)}?text=${encodeURIComponent(v.msg || '')}`;
   const sends = [...(q.sends || []), { channel: v.chan, to, at: Date.now(), by: roleNow().name }];
   const signMode = v.mode === 'pdf' ? 'pdf' : 'link';
+  releaseReadyQuote(q);
   sends[sends.length - 1].signMode = signMode;
   S.sendMode = undefined;
   patchQuote(q.no, {
@@ -260,7 +264,8 @@ expireQuotes();
 
 // ---------- customer page (#cq/<token>) ----------
 const customerRoute = () => /^#cq\//.test(location.hash);
-const quoteByToken = (t) => S.quotes.find((q) => q.token && q.token === t);
+// the link can end in /preview (see quote-page.js)
+const quoteByToken = (t) => S.quotes.find((q) => q.token && q.token === t.split('/')[0]);
 
 function trackQuoteView(q) {
   const k = 'cqv-' + q.token;

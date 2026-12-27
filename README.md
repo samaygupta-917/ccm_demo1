@@ -26,16 +26,18 @@ Each person sees only what their role allows. Reps focus on their own deals, whi
 | CEO        | `ceo`    | `ceo123`   | Sees everything, approves any discount, creates Admin and Rep accounts                    |
 | Admin      | `admin`  | `admin123` | Sees everything, approves discounts up to a set limit (5% at first), creates Rep accounts |
 | Senior Rep | `dan`    | `rep123`   | Sees all opportunities and teams, adds and reassigns opportunities. No invoices           |
-| Rep        | `rep`    | `rep123`   | Works on their own deals, views their team's deals. No invoices                           |
+| Rep        | `rep`    | `rep123`   | Works on their own deals, views the team's under My team. No invoices                     |
+
+Only Admin and CEO can see how long a rep spends in the portal (Home → Team, and the rep's details page). Only an Admin can add opportunity partners.
 
 These logins are for the demo only and are checked in the browser. Add server-side login before using real data.
 
 ## Features
 
 - **Opportunities:** board and list views, tabs with sub-tabs for quotes, invoices and related lists, stages, tasks, files, activity and team view
-- **Quotations:** quote builder, discount approval, customer link and e-signature
+- **Quotations:** default quotes that can be sent without approval, four PDF types (quote or order form, with or without discount), quote builder, discount approval, customer link and e-signature
 - **Invoices:** GST invoices, part payments, overdue reminders and a client payment page
-- **Dashboard:** pipeline, forecast, rep activity and targets. Graphs over time can show a week, month, year or custom dates
+- **Dashboard:** open and expired pipeline, stages, next steps, churn and won revenue. The Team view has the leaderboard and rep activity. Graphs over time can show a week, month, year or custom dates
 - **Assistant:** fixed questions with built-in answers from the CRM data. It does not use an AI service
 - **Appearance:** light, dark or system theme
 

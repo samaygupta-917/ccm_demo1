@@ -218,29 +218,77 @@ function billLinesTable(items, showDiscount) {
       .join('')
   );
 }
-function printQuote() {
+// The four documents under "Create PDF". The total is the same in all of them: "without discount" shows the
+// final prices and does not mention that a discount was given.
+const PDF_TYPES = {
+  discount: { label: 'Quote with discount', file: 'quote-discount', show: true },
+  plain: { label: 'Quote without discount', file: 'quote', show: false },
+  orderDiscount: {
+    label: 'Signed order form with discount',
+    file: 'order-form-discount',
+    show: true,
+    order: true,
+  },
+  orderPlain: {
+    label: 'Signed order form without discount',
+    file: 'order-form',
+    show: false,
+    order: true,
+  },
+};
+const pdfTypeOf = (q, type) => (PDF_TYPES[type] ? type : q.showDiscount ? 'discount' : 'plain');
+// Empty lines for signing on paper.
+const blankSignature = () =>
+  `<div class="sig-block sig-empty"><div class="sig-label">Accepted &amp; signed by (customer)</div>${['Name', 'Designation', 'Signature', 'Date', 'Company stamp'].map((l) => `<div class="of-line"><span>${l}</span><i></i></div>`).join('')}</div>`;
+
+function printQuote(type) {
   const q = S.qd,
     o = cur();
   if (!q || !o) return;
+  const key = pdfTypeOf(q, type),
+    t = PDF_TYPES[key],
+    list = q.items.reduce((a, i) => a + i.p * i.q, 0),
+    total = quoteTotal(q),
+    signer = quoteSigner(q),
+    co = (S.settings.company || {}).name || 'Ceph CRM',
+    totals =
+      t.show && list > total
+        ? `<div>Subtotal ${M(list)}</div><div>Discount −${M(list - total)} (${(((list - total) / list) * 100).toFixed(2)}%)</div>`
+        : '',
+    client = signer
+      ? quoteSignatureHtml(q, 'Accepted & signed by (customer)')
+      : t.order
+        ? blankSignature()
+        : '';
   $('#modal').innerHTML =
     `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card p-6 w-full max-w-3xl max-h-full overflow-auto doc-sheet">${docLetterhead(
-      'QUOTATION',
+      t.order ? 'ORDER FORM' : 'QUOTATION',
       [
-        ['Quote no.', q.no],
+        [t.order ? 'Order for quote' : 'Quote no.', q.no],
         ['Date', fd(new Date(q.createdAt || Date.now()).toISOString().slice(0, 10))],
         ['Valid until', fd(q.exp)],
-        ['Status', q.status],
+        t.order ? ['Payment terms', q.terms || 'Net 30'] : ['Status', quoteStatusInfo(q).text],
       ]
     )}<div class="doc-for"><div><div class="mut text-xs">Prepared for</div><b>${E(q.preparedFor || o.account)}</b><div>${E(o.account)}</div>${billReceiverHtml(billReceiverOf(q))}</div><div class="text-right"><div class="mut text-xs">Subject</div><b>${E(q.name || o.name || '')}</b></div></div>` +
     `<div class="grid sm:grid-cols-2 gap-3 mt-3 text-sm"><div><div class="mut text-xs">Billing address</div><div style="white-space:pre-wrap">${E(q.address || '–')}</div></div><div><div class="mut text-xs">Shipping address</div><div style="white-space:pre-wrap">${E(q.shipping || '–')}</div></div></div>` +
-    `<div class="my-4">${billLinesTable(q.items, !!q.showDiscount)}</div><div class="text-right text-lg font-bold">Grand total ${M(quoteTotal(q))}</div>` +
+    `<div class="my-4">${billLinesTable(q.items, t.show)}</div><div class="text-right">${totals}<div class="text-lg font-bold">Grand total ${M(total)}</div></div>` +
     `<div class="mt-4"><b>Terms &amp; conditions</b><div style="white-space:pre-wrap" class="text-sm">${E(effectiveTnc(q))}</div></div>` +
     (q.po
       ? `<p class="mt-3 text-sm"><b>Customer PO:</b> ${E(q.po.no)}${q.po.date ? ' · ' + fd(q.po.date) : ''}</p>`
       : '') +
-    `<div class="doc-sign-row"><div>${quoteSigner(q) ? quoteSignatureHtml(q, 'Accepted & signed by (customer)') : '<div class="sig-block sig-empty"><div class="sig-label">Customer acceptance</div><div class="sig-line"></div><div class="sig-name mut">Name, signature &amp; date</div></div>'}</div><div class="sig-block text-right"><div class="sig-label">For ${E((S.settings.company || {}).name || 'Ceph CRM')}</div><div style="height:56px"></div><div class="sig-line"></div><div class="sig-name">${E(q.approvedBy ? q.approvedBy : 'Authorised signatory')}</div><div class="sig-note">${q.approvedBy ? 'Approved ' + whenText(q.approvedAt) : 'Authorised signatory'}</div></div></div>` +
-    `<div class="doc-foot">Thank you for your business. This is a computer generated quotation.</div>` +
-    `<div class="flex justify-end gap-2 mt-4 no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button><button class="btn btn-p" onclick="window.print()">Print / Save PDF</button></div></div></div>`;
+    (t.order
+      ? `<p class="mt-3 text-sm">By signing this order form, ${E(o.account)} orders the products listed above from ${E(co)} at the prices shown and accepts the terms &amp; conditions.</p>`
+      : '') +
+    `<div class="doc-sign-row"><div>${client}</div><div class="sig-block text-right"><div class="sig-label">For ${E(co)}</div><div style="height:56px"></div><div class="sig-line"></div><div class="sig-name">${E(q.approvedBy ? q.approvedBy : 'Authorised signatory')}</div><div class="sig-note">${q.approvedBy ? 'Approved ' + whenText(q.approvedAt) : 'Authorised signatory'}</div></div></div>` +
+    `<div class="doc-foot">Thank you for your business. This is a computer generated ${t.order ? 'order form' : 'quotation'}.</div>` +
+    `<div class="flex flex-wrap justify-end gap-2 mt-4 no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button>${quoteIsSendable(q) ? '<button class="btn" onclick="openSendQuote()"><span class="ms">mail</span>Email quote</button>' : ''}<button class="btn btn-p" onclick="savePdf('${key}')">Print / Save PDF</button></div></div></div>`;
+}
+// The browser's print dialog, with the file name filled in (choose "Save as PDF").
+function savePdf(type) {
+  const before = document.title;
+  document.title = `${S.qd.no}-${PDF_TYPES[type].file}`;
+  addEventListener('afterprint', () => (document.title = before), { once: true });
+  window.print();
 }
 
 // Update a quote (stored copy, the open copy and its invoice) in one go.
@@ -261,14 +309,13 @@ function setShowDiscount(on) {
 }
 
 // ---------------------------------------------------------------------------
-// Top buttons: Sync quote, Sign, PO, Print
+// Top buttons: Sign, PO, Print
 // ---------------------------------------------------------------------------
 const quoteApproved = (q) => ['Approved', 'Sent to client', 'Paid'].includes(q.status);
 function quoteToolbar(q) {
   const ok = quoteApproved(q),
-    why = ok ? '' : 'Available once the quote is approved',
-    syncOk = !String(q.status).startsWith('Pending') && q.status !== 'Rejected';
-  return `<div class="qt-toolbar"><button class="btn" ${syncOk ? '' : 'disabled'} title="${syncOk ? "Copy this quote's products and total to the opportunity" : 'Not available while the quote is pending or rejected'}" onclick="syncQuote()"><span class="ms">sync</span>Sync Quote</button><button class="btn" ${ok ? '' : 'disabled'} title="${why}" onclick="openSignForm()"><span class="ms">draw</span>Sign</button><button class="btn" ${ok ? '' : 'disabled'} title="${why}" onclick="openPoForm()"><span class="ms">receipt_long</span>PO</button><button class="btn" onclick="printQuote()"><span class="ms">print</span>Print / PDF</button>${q.syncedAt ? `<span class="chip ok">Synced ${ago(q.syncedAt)}</span>` : ''}${quoteSigner(q) ? `<span class="chip ok">${quoteSigner(q).via === 'customer' ? 'E-signed by' : 'Signed by'} ${E(quoteSigner(q).name)}</span>` : ''}${q.po ? `<span class="chip ok">PO ${E(q.po.no)}</span>` : ''}<span class="flex-1"></span><label class="qt-check" title="${canGiveDiscount() ? '' : 'Only Admin and CEO can change this'}"><input type="checkbox" ${q.showDiscount ? 'checked' : ''} ${canGiveDiscount() ? '' : 'disabled'} onchange="setShowDiscount(this.checked)"> Show discount on bill</label></div>`;
+    why = ok ? '' : 'Available once the quote is approved';
+  return `<div class="qt-toolbar"><button class="btn" ${ok ? '' : 'disabled'} title="${why}" onclick="openSignForm()"><span class="ms">draw</span>Sign</button><button class="btn" ${ok ? '' : 'disabled'} title="${why}" onclick="openPoForm()"><span class="ms">receipt_long</span>PO</button><button class="btn" onclick="printQuote()"><span class="ms">print</span>Print / PDF</button>${q.syncedAt ? `<span class="chip ok">Synced ${ago(q.syncedAt)}</span>` : ''}${quoteSigner(q) ? `<span class="chip ok">${quoteSigner(q).via === 'customer' ? 'E-signed by' : 'Signed by'} ${E(quoteSigner(q).name)}</span>` : ''}${q.po ? `<span class="chip ok">PO ${E(q.po.no)}</span>` : ''}<span class="flex-1"></span><label class="qt-check" title="${canGiveDiscount() ? '' : 'Only Admin and CEO can change this'}"><input type="checkbox" ${q.showDiscount ? 'checked' : ''} ${canGiveDiscount() ? '' : 'disabled'} onchange="setShowDiscount(this.checked)"> Show discount on bill</label></div>`;
 }
 const quoteViewBeforeFlow = V.quote;
 V.quote = function () {
@@ -278,28 +325,6 @@ V.quote = function () {
     : html;
 };
 
-function syncQuote() {
-  const q = S.qd,
-    o = cur();
-  if (!q || !o) return;
-  if (String(q.status).startsWith('Pending') || q.status === 'Rejected')
-    return toast('Not available while the quote is pending or rejected');
-  S.quotes.forEach((x) => {
-    if (x.opp == q.opp) x.primary = x.no === q.no;
-  });
-  q.primary = true;
-  storeQuote(q);
-  o.items = clone(q.items);
-  o.amount = Math.round(quoteTotal(q));
-  patchQuote(q.no, { syncedAt: Date.now(), primary: true });
-  logOpp(
-    o.id,
-    'sync',
-    `Quote ${q.no} synced to the opportunity by ${roleNow().name} (${M(o.amount)})`
-  );
-  toast('Quote synced to the opportunity');
-  render();
-}
 function simpleQuoteForm(title, fields, submitJs, submitLabel) {
   $('#modal').innerHTML =
     `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><form class="card p-5 w-full max-w-md space-y-3" onsubmit="${submitJs}(event)"><h2 class="text-lg font-bold">${title}</h2>${fields}<div class="flex justify-end gap-2"><button type="button" class="btn" onclick="$('#modal').innerHTML=''">Cancel</button><button class="btn btn-p">${submitLabel}</button></div></form></div>`;
@@ -423,6 +448,7 @@ function ensureDefaultQuotes() {
 }
 const storeQuoteBeforeDefault = storeQuote;
 storeQuote = function (q) {
+  if (q.isDefault) q.standard = true; // still sendable without approval while it has no discount
   delete q.isDefault; // once someone saves a quote it is no longer the auto-filled default
   const was = S.quotes.find((x) => x.no === q.no);
   if (was)

@@ -1,5 +1,5 @@
 // Rep activity: time spent in the portal each day and calls made.
-// Shown on the rep's own dashboard, the Admin / CEO dashboard and each rep's details page.
+// Portal time is shown to Admin and CEO only (Home → Team and the rep details page).
 //
 // Time in portal: counted in 20-second steps while someone is signed in, the tab is visible and
 // they have touched the mouse or keyboard in the last 5 minutes (idle time is not counted).
@@ -263,49 +263,53 @@ function recentCalls(u, n) {
 }
 const activityCharts = (u) => repTimeCard(u) + repCallsCard(u);
 
-// Rep's own dashboard ("My deals" view): their activity.
-// Admin / CEO dashboard: every rep's activity today and this week.
-const homeBeforeActivity = V.home;
-V.home = () => {
-  const html = homeBeforeActivity();
-  let block = '';
-  if (!seesAllOpps() || S.role === 'rep') {
-    const me = (S.users || []).find((u) => u.id === S.authUser);
-    if (me) {
-      const a = repActivity(me);
-      block = `<div class="grid lg:grid-cols-3 gap-3 mb-3"><div class="card p-4 dash-card"><div class="flex items-start gap-2"><b class="flex-1">My activity</b><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${activityTiles(a)}${recentCalls(me, 3)}</div>${activityCharts(me)}</div>`;
-    }
-  } else {
-    const reps = (S.users || []).filter((u) => u.role === 'rep' && u.active !== false),
-      rows = reps.map((u) => ({
-        u,
-        a: repActivity(u),
-        team: typeof teamById === 'function' && u.teamId ? teamById(u.teamId) : null,
-      }));
-    const timeRows = [...rows]
-      .sort((x, y) => y.a.today.sec - x.a.today.sec)
-      .map(({ u, a, team }) => ({
-        label: u.name,
-        value: a.today.sec,
-        sub: `${team ? team.name + ' · ' : ''}${fmtCalls(a.today.calls)} today · last active ${fmtTime(a.last)}`,
-        click: `openRep(${E(JSON.stringify(u.ownerCode))})`,
-      }));
-    const callRows = [...rows]
-      .sort((x, y) => y.a.weekCalls - x.a.weekCalls)
-      .map(({ u, a, team }) => ({
-        label: u.name,
-        value: a.weekCalls,
-        sub: `${team ? team.name + ' · ' : ''}${a.weekCallMins} min on calls · avg ${fmtDur(a.avgSec)}/day in portal`,
-        click: `openRep(${E(JSON.stringify(u.ownerCode))})`,
-      }));
-    const totalToday = rows.reduce((x, r) => x + r.a.today.sec, 0),
-      callsToday = rows.reduce((x, r) => x + r.a.today.calls, 0),
-      callsWeek = rows.reduce((x, r) => x + r.a.weekCalls, 0),
-      activeNow = rows.filter((r) => Date.now() - r.a.last < 15 * 60 * 1000).length;
-    block = `<div class="flex items-end gap-2 mt-1 mb-2"><h2 class="text-lg font-bold flex-1 flex items-center gap-2"><span class="ms" style="color:var(--pr)">monitoring</span>Rep activity</h2><span class="mut text-xs">Click a rep to open their details</span></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3"><div class="card p-4"><div class="mut font-semibold">Active in last 15 min</div><div class="text-2xl font-bold mt-1">${activeNow} of ${rows.length}</div><div class="mut mt-1">reps</div></div><div class="card p-4"><div class="mut font-semibold">Portal time today</div><div class="text-2xl font-bold mt-1">${fmtDur(totalToday)}</div><div class="mut mt-1">all reps combined</div></div><div class="card p-4"><div class="mut font-semibold">Calls today</div><div class="text-2xl font-bold mt-1">${callsToday}</div><div class="mut mt-1">all reps</div></div><div class="card p-4"><div class="mut font-semibold">Calls this week</div><div class="text-2xl font-bold mt-1">${callsWeek}</div><div class="mut mt-1">last 7 days</div></div></div><div class="grid lg:grid-cols-2 gap-3 mb-3">${dashCard('Time in portal today', 'Active time per rep (idle time not counted)', dashList(timeRows, fmtDur))}${dashCard('Calls this week', 'Calls logged per rep, last 7 days', dashList(callRows, fmtCalls))}</div>`;
-  }
-  return html.replace('<!--dash-activity-->', block);
-};
+// Portal time is shown to Admin and CEO only. Reps and Senior Reps never see it, not even their own.
+const canSeeTime = () => ['admin', 'ceo'].includes(S.role);
+// Calls of several reps, and their portal time for Admin and CEO, who can also open a rep's details from here.
+function repsActivityBlock(title, users) {
+  const open = canViewReps(),
+    time = canSeeTime(),
+    rows = users
+      .filter((u) => u.role === 'rep' && u.active !== false)
+      .map((u) => ({ u, a: repActivity(u), team: u.teamId ? teamById(u.teamId) : null }));
+  if (!rows.length) return '';
+  const list = (value, sub) =>
+      [...rows]
+        .sort((x, y) => value(y.a) - value(x.a))
+        .map(({ u, a, team }) => ({
+          label: u.name,
+          value: value(a),
+          sub: `${open && team ? team.name + ' · ' : ''}${sub(a)}`,
+          click: open ? `openRep(${E(JSON.stringify(u.ownerCode))})` : '',
+        })),
+    timeRows = list(
+      (a) => a.today.sec,
+      (a) => `${fmtCalls(a.today.calls)} today · last active ${fmtTime(a.last)}`
+    ),
+    callRows = list(
+      (a) => a.weekCalls,
+      (a) =>
+        `${a.weekCallMins} min on calls${time ? ` · avg ${fmtDur(a.avgSec)}/day in portal` : ''}`
+    ),
+    sum = (f) => rows.reduce((x, r) => x + f(r.a), 0),
+    activeNow = rows.filter((r) => Date.now() - r.a.last < 15 * 60 * 1000).length,
+    tile = (label, value, sub) =>
+      `<div class="card p-4"><div class="mut font-semibold">${label}</div><div class="text-2xl font-bold mt-1">${value}</div><div class="mut mt-1">${sub}</div></div>`;
+  const tiles = [
+      time && ['Active in last 15 min', `${activeNow} of ${rows.length}`, 'reps'],
+      time && ['Portal time today', fmtDur(sum((a) => a.today.sec)), 'all reps combined'],
+      ['Calls today', sum((a) => a.today.calls), 'all reps'],
+      ['Calls this week', sum((a) => a.weekCalls), 'last 7 days'],
+    ].filter(Boolean),
+    timeCard = time
+      ? dashCard(
+          'Time in portal today',
+          'Active time per rep (idle time not counted)',
+          dashList(timeRows, fmtDur)
+        )
+      : '';
+  return `<div class="flex items-end gap-2 mt-1 mb-2"><h2 class="text-lg font-bold flex-1 flex items-center gap-2"><span class="ms" style="color:var(--pr)">monitoring</span>${title}</h2>${open ? '<span class="mut text-xs">Click a rep to open their details</span>' : ''}</div><div class="grid grid-cols-2 ${time ? 'lg:grid-cols-4' : ''} gap-3 mb-3">${tiles.map((t) => tile(...t)).join('')}</div><div class="grid ${time ? 'lg:grid-cols-2' : ''} gap-3 mb-3">${timeCard}${dashCard('Calls this week', 'Calls logged per rep, last 7 days', dashList(callRows, fmtCalls))}</div>`;
+}
 
 // Rep details page (Admin / CEO): that rep's time and calls, plus their latest calls.
 const repDetailBeforeActivity = V['rep-detail'];

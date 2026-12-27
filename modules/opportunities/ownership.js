@@ -47,21 +47,42 @@ const moreWonBtn = (deals, stage) =>
   stage === 5 && deals.length > WON_SHOWN && !S.q
     ? `<div class="p-2"><button class="btn" onclick="S.allWon=!S.allWon;render()">${S.allWon ? 'Show latest ' + WON_SHOWN : 'Show all ' + deals.length}</button></div>`
     : '';
+// Reps start on their own deals and see the team's only after clicking Team. Admin and CEO always see all.
+let teamDealsFor = null; // the user who clicked Team (a new login or a refresh starts on own deals again)
+const showsTeamDeals = () => S.role !== 'rep' || teamDealsFor === S.authUser;
+function setOppScope(team) {
+  teamDealsFor = team ? S.authUser : null;
+  render();
+}
 V.opps = () => {
   const query = (S.q || '').toLowerCase();
-  // Reps see their whole team's deals (teammates' deals are view-only); managers can filter by team.
-  const teamFilter = seesAllOpps() ? S.teamFilter || '' : '';
-  const all = teamVisibleOpps().filter(
+  // Teammates' deals are view-only for a rep; managers and Senior Reps can filter by team.
+  const teamView = showsTeamDeals(),
+    canFilter = teamView && seesAllOpps();
+  const teamFilter = canFilter ? S.teamFilter || '' : '';
+  const found = teamVisibleOpps().filter(
     (o) =>
       (o.name + ' ' + o.account).toLowerCase().includes(query) &&
       (!teamFilter || oppTeamName(o) === teamFilter)
   );
+  const all = teamView ? found : found.filter((o) => o.owner === roleNow().owner);
   const myTeam = !seesAllOpps() && oppTeamName({ owner: roleNow().owner });
   const teamCell = (o) =>
     `<span class="team-chip">${E(oppTeamName(o) || 'No team')}</span>${!seesAllOpps() && o.owner === roleNow().owner ? '<span class="you-tag">You</span>' : ''}`;
-  const teamSelect = seesAllOpps()
+  const teamSelect = canFilter
     ? `<select class="inp" style="width:auto" aria-label="Filter by team" onchange="S.teamFilter=this.value;render()"><option value="">All teams</option>${(S.teams || []).map((t) => `<option ${teamFilter === t.name ? 'selected' : ''}>${E(t.name)}</option>`).join('')}</select>`
     : '';
+  const scopeBtn = (team, label) =>
+    `<button class="${teamView === team ? 'on' : ''}" aria-pressed="${teamView === team}" onclick="setOppScope(${team})">${label}</button>`;
+  const scope =
+    S.role === 'rep'
+      ? `<div class="seg" role="group" aria-label="Whose deals">${scopeBtn(false, 'My deals')}${scopeBtn(true, seesAllOpps() ? 'Team' : 'My team')}</div>`
+      : '';
+  // Nothing of their own to show, but the team has matching deals: say so.
+  const hint =
+    !all.length && found.length
+      ? `<div class="card p-4 mb-3"><b>None of your own deals match.</b> <a class="qr-link" onclick="setOppScope(true)">Show ${found.length} team ${found.length === 1 ? 'deal' : 'deals'}</a></div>`
+      : '';
   const total = all.reduce((sum, o) => sum + (+o.amount || 0), 0);
   const canReassign = canEditOwner();
   const docMeta = (o) => {
@@ -84,7 +105,7 @@ V.opps = () => {
           )
           .join('')}</select>${repOpenBtn(o.owner)}`
       : `<span>${repLink(o.owner)}</span>`;
-  const top = `<div class="flex flex-wrap items-center gap-2 mb-3"><div><div class="mut">Opportunities</div><h1 class="text-xl font-bold">${!seesAllOpps() ? (myTeam ? `${E(myTeam)} opportunities` : 'My opportunities') : teamFilter ? `${E(teamFilter)} opportunities` : 'All opportunities'}</h1></div><span class="mut ml-2">${all.length} items · Total ${M(total)}</span><span class="flex-1"></span>${teamSelect}<input class="inp" style="width:200px" placeholder="Filter this list" value="${E(S.q || '')}" oninput="S.q=this.value;clearTimeout(window.ft);window.ft=setTimeout(()=>{render();const i=document.querySelector('[placeholder=\\'Filter this list\\']');if(i){i.focus();i.setSelectionRange(99,99)}},250)"><button class="btn" onclick="S.view='${S.view === 'kanban' ? 'list' : 'kanban'}';render()"><span class="ms">${S.view === 'kanban' ? 'table_rows' : 'view_kanban'}</span>${S.view === 'kanban' ? 'List' : 'Board'}</button>${canAddOpportunity() ? `<button class="btn btn-p" onclick="modal('opp')"><span class="ms">add</span>New</button>` : ''}</div>`;
+  const top = `<div class="flex flex-wrap items-center gap-2 mb-3"><div><div class="mut">Opportunities</div><h1 class="text-xl font-bold">${!teamView ? 'My opportunities' : !seesAllOpps() ? `${E(myTeam || 'Team')} opportunities` : teamFilter ? `${E(teamFilter)} opportunities` : 'All opportunities'}</h1></div><span class="mut ml-2">${all.length} items · Total ${M(total)}</span><span class="flex-1"></span>${scope}${teamSelect}<input class="inp" style="width:200px" placeholder="Filter this list" value="${E(S.q || '')}" oninput="S.q=this.value;clearTimeout(window.ft);window.ft=setTimeout(()=>{render();const i=document.querySelector('[placeholder=\\'Filter this list\\']');if(i){i.focus();i.setSelectionRange(99,99)}},250)"><button class="btn" onclick="S.view='${S.view === 'kanban' ? 'list' : 'kanban'}';render()"><span class="ms">${S.view === 'kanban' ? 'table_rows' : 'view_kanban'}</span>${S.view === 'kanban' ? 'List' : 'Board'}</button>${canAddOpportunity() ? `<button class="btn btn-p" onclick="modal('opp')"><span class="ms">add</span>New</button>` : ''}</div>${hint}`;
   if (S.view === 'list') {
     // List view: one box per stage, stacked top to bottom. Drag a row into another box to change its stage.
     const head = [
@@ -124,7 +145,7 @@ V.opps = () => {
     const lost = all.filter((o) => o.lost);
     return (
       top +
-      `<p class="mut mb-2 flex items-center gap-1"><span class="ms">info</span>Drag a deal into another stage box to update its stage.${!seesAllOpps() ? ' Your teammates’ deals are view-only.' : ''}</p>` +
+      `<p class="mut mb-2 flex items-center gap-1"><span class="ms">info</span>Drag a deal into another stage box to update its stage.${teamView && !seesAllOpps() ? ' Your teammates’ deals are view-only.' : ''}</p>` +
       ST.map((stage, index) =>
         box(
           stage,
@@ -146,7 +167,7 @@ V.opps = () => {
         )
           .map(
             (o) =>
-              `<div class="kc card p-3${canEditOpp(o) ? '' : ' kc-ro'}" ${canEditOpp(o) ? `draggable="true" ondragstart="event.dataTransfer.setData('t',${o.id})"` : `title="View only: owned by ${E(ownerLabel(o.owner))}"`} onclick="nav('opp-detail',${o.id})"><b style="color:var(--pr)">${E(o.name)}</b><div class="mut">${acctSpan(o.account)}</div><div class="mt-1 flex items-center gap-2 flex-wrap" onclick="event.stopPropagation()">${canEditOpp(o) ? `<select class="inp text-xs" style="width:auto;padding:2px 22px 2px 6px" aria-label="Priority" onchange="setPriority(${o.id},this.value)">${prioOptions(o.priority)}</select>` : `<span class="text-xs mut">${E(o.priority || 'Medium')} priority</span>`}${teamCell(o)}</div><div class="flex justify-between mt-2"><b>${M(o.amount)}</b><span class="mut">${PR[index]}%</span></div>${o.next ? `<div class="mut mt-1">Next: ${E(o.next)}</div>` : ''}<div class="flex justify-between items-center mt-2"><span class="chip ${chipC(o)}">${fd(o.close)}</span><span class="text-xs mut" title="Assigned rep">${repLink(o.owner)}</span></div><div class="mt-2 pt-2 border-t" style="border-color:var(--bd)" onclick="event.stopPropagation()">${docMeta(o)}</div>${
+              `<div class="kc card p-3${canEditOpp(o) ? '' : ' kc-ro'}" ${canEditOpp(o) ? `draggable="true" ondragstart="event.dataTransfer.setData('t',${o.id})"` : `title="View only: owned by ${E(ownerLabel(o.owner))}"`} onclick="nav('opp-detail',${o.id})"><b style="color:var(--pr)">${E(o.name)}</b><div class="mut">${acctSpan(o.account)}</div><div class="mt-1 flex items-center gap-2 flex-wrap" onclick="event.stopPropagation()">${canEditOpp(o) ? `<select class="inp text-xs" style="width:auto;padding:2px 22px 2px 6px" aria-label="Priority" onchange="setPriority(${o.id},this.value)">${prioOptions(o.priority)}</select>` : `<span class="text-xs mut">${E(o.priority || 'Medium')} priority</span>`}${teamView ? teamCell(o) : ''}</div><div class="flex justify-between mt-2"><b>${M(o.amount)}</b><span class="mut">${PR[index]}%</span></div>${o.next ? `<div class="mut mt-1">Next: ${E(o.next)}</div>` : ''}<div class="flex justify-between items-center mt-2"><span class="chip ${chipC(o)}">${fd(o.close)}</span><span class="text-xs mut" title="Assigned rep">${repLink(o.owner)}</span></div><div class="mt-2 pt-2 border-t" style="border-color:var(--bd)" onclick="event.stopPropagation()">${docMeta(o)}</div>${
                 canReassign
                   ? `<div class="mt-2" onclick="event.stopPropagation()"><label class="mut text-xs">Change assigned rep<select class="inp mt-1" style="width:100%" onchange="reassignOpportunity(${o.id},this.value)">${activeReps()
                       .map(

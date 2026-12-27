@@ -195,10 +195,6 @@ function invoiceShareCard(q) {
     pill
   );
 }
-const qrPdfsBeforeShare = qrPdfs;
-qrPdfs = function (q) {
-  return invoiceShareCard(q) + qrPdfsBeforeShare.apply(this, arguments);
-};
 
 // Invoice page (Admin / CEO): approve or reject a pending request, and a Share button.
 const invoiceDetailBeforeShare = V['invoice-detail'];

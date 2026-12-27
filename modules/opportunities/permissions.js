@@ -34,6 +34,9 @@ const NO_ADDRESS_MSG = 'You can edit addresses only for accounts on your own dea
 function canSeeInvoices() {
   return !S.authUser || ['admin', 'ceo'].includes(S.role);
 }
+// Opportunity partners: only an Admin can add them.
+const canAddPartner = () => S.role === 'admin';
+const NO_ADD_PARTNER_MSG = 'Only an Admin can add opportunity partners';
 const NO_ADD_OPP_MSG = 'Only Admin, CEO and Senior Reps can add opportunities';
 
 // One-time demo data: Dan Mills (login dan / rep123) is a Senior Rep; everyone else stays a regular rep.
@@ -48,6 +51,7 @@ if (!S.seniorSeeded) {
 const modalBeforePermissions = modal;
 modal = function (k) {
   if (k === 'opp' && !canAddOpportunity()) return toast(NO_ADD_OPP_MSG);
+  if (k === 'partner' && !canAddPartner()) return toast(NO_ADD_PARTNER_MSG);
   return modalBeforePermissions.apply(this, arguments);
 };
 const saveOpportunityBeforePermissions = saveOpportunityExtended;

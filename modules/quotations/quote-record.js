@@ -1,7 +1,5 @@
-// Quote record page (Salesforce-style) and the "New Quote" pop-up.
-// Layout: breadcrumb, header actions, details strip, status path, then three columns
-// (Quote / Client information | Line items, addresses, financial summary | Approvals, PDFs, activity).
-// It reuses every existing action (submitQuote, approveQuote, syncQuote, openSendQuote, …).
+// Building blocks of the quote page (status path, details, approvals, history, Create PDF) and the "New Quote"
+// pop-up. The page itself is in quote-page.js.
 
 const QR_PATH = ['Draft', 'Needs Review', 'In Review', 'Approved', 'Presented', 'Accepted'];
 
@@ -27,75 +25,7 @@ const qrList = (q) => q.items.reduce((a, i) => a + i.p * i.q, 0);
 const qrRow = (k, v) => `<div class="qr-kv"><span>${k}</span><b>${v}</b></div>`;
 const qrCard = (title, body, extra) =>
   `<section class="qr-card"><header><b>${title}</b>${extra || ''}</header><div class="qr-body">${body}</div></section>`;
-const qrMoney = (n) => M(n);
-
-function qrSortedItems(q) {
-  const rows = q.items.map((i, k) => ({ i, k }));
-  if (S.qSort === 'name') rows.sort((a, b) => String(a.i.n).localeCompare(String(b.i.n)));
-  if (S.qSort === 'sub')
-    rows.sort((a, b) => b.i.p * b.i.q * (1 - b.i.d / 100) - a.i.p * a.i.q * (1 - a.i.d / 100));
-  return rows;
-}
-function qrCycleSort() {
-  S.qSort = !S.qSort ? 'name' : S.qSort === 'name' ? 'sub' : '';
-  toast(
-    S.qSort === 'name'
-      ? 'Sorted by product name'
-      : S.qSort === 'sub'
-        ? 'Sorted by subtotal'
-        : 'Original order'
-  );
-  render();
-}
-function qrToggleEdit() {
-  S.qEdit = S.qEdit === false;
-  render();
-}
-function qrToggleInfo() {
-  S.qInfoEdit = !S.qInfoEdit;
-  render();
-}
-
-// ---------- line items ----------
-function qrLines(q, locked) {
-  const floor = belowProductFloor(q),
-    edit = !locked && S.qEdit !== false,
-    products = S.products
-      .filter((p) => p.active !== false)
-      .map((p) => `<option value="${E(p.code)}">${E(p.name)} · ${M(p.listPrice)}</option>`)
-      .join(''),
-    bundles =
-      typeof priceBook === 'function' ? priceBook().bundles.filter((b) => b.active !== false) : [],
-    rows = qrSortedItems(q)
-      .map(({ i, k }, n) => {
-        const net = i.p * (1 - i.d / 100),
-          low = floor.includes(i),
-          qty = edit
-            ? `<input class="qr-num" type="number" min="1" value="${i.q}" aria-label="Quantity" onchange="changeQuoteItem(${k},'q',this.value)">`
-            : i.q,
-          disc = edit
-            ? `<input class="qr-num" type="number" min="0" max="100" step="0.1" value="${i.d}" aria-label="Discount percent" title="${canGiveDiscount() ? '' : 'Your discount goes to Admin / CEO for approval'}" onchange="changeQuoteItem(${k},'d',this.value)">`
-            : `<span class="qr-pill ${i.d ? 'ok' : ''}">${i.d}%</span>`;
-        return `<tr><td class="qr-mut">${n + 1}</td><td><b>${E(i.n)}</b><div class="qr-sub">${E(i.c)}${i.bundle ? ` · <span class="qr-tag">Bundle: ${E(i.bundle)}</span>` : ''}${low ? ' · <span class="qr-tag bad">Below min price</span>' : ''}</div></td><td class="qr-r">${qty}</td><td class="qr-r">${qrMoney(i.p)}</td><td class="qr-r">${disc}</td><td class="qr-r">${qrMoney(net)}</td><td class="qr-r"><b>${qrMoney(net * i.q)}</b></td>${edit ? `<td class="qr-r"><button class="qr-x" title="Remove" aria-label="Remove line" onclick="removeQuoteItem(${k})"><span class="ms">delete</span></button></td>` : ''}</tr>`;
-      })
-      .join('');
-  const tools = locked
-    ? ''
-    : `<select class="qr-btn" aria-label="Add products" onchange="addQuoteProduct(this.value);this.value=''"><option value="">+ Add Products</option>${products}</select>` +
-      (bundles.length
-        ? `<select class="qr-btn" aria-label="Add bundle" onchange="addQuoteBundle(this.value);this.value=''"><option value="">+ Add Bundle</option>${bundles.map((b) => `<option value="${E(b.id)}">${E(b.name)} (${b.pct}% off)</option>`).join('')}</select>`
-        : '') +
-      (typeof openCart === 'function'
-        ? `<button class="qr-btn" onclick="openCart()"><span class="ms">shopping_cart</span>Cart${typeof cartCount === 'function' && cartCount() ? ` <span class="qr-pill ok">${cartCount()}</span>` : ''}</button>`
-        : '') +
-      `<button class="qr-btn" onclick="qrToggleEdit()">${edit ? 'Done editing' : 'Edit Products'}</button>` +
-      (canGiveDiscount()
-        ? `<button class="qr-btn" onclick="applyTieredDiscount()" title="Quantity-tier discount">Tiered discount</button>`
-        : '');
-  return `<section class="qr-card"><header class="qr-lines-head"><b>Line Items Table</b><span class="qr-pill">${q.items.length} ${q.items.length === 1 ? 'Item' : 'Items'}</span><span class="flex-1"></span>${tools}<button class="qr-btn" onclick="qrCycleSort()"><span class="ms">sort</span>Sort${S.qSort ? ' · ' + (S.qSort === 'name' ? 'Name' : 'Subtotal') : ''}</button></header><div class="qr-scroll"><table class="qr-table"><thead><tr><th>#</th><th>Line item</th><th class="qr-r">Qty</th><th class="qr-r">List price</th><th class="qr-r">Discount</th><th class="qr-r">Net price</th><th class="qr-r">Subtotal</th>${edit ? '<th></th>' : ''}</tr></thead><tbody>${rows || '<tr><td colspan="8" class="qr-mut" style="padding:18px">No products yet. Use “Add Products”.</td></tr>'}</tbody></table></div></section>`;
-}
-
-// ---------- financial summary ----------
+// ---------- tax ----------
 function qrTax(q, o) {
   try {
     if (typeof invoiceCalc !== 'function') return null;
@@ -105,22 +35,10 @@ function qrTax(q, o) {
     return null;
   }
 }
-function qrFinancial(q, o) {
-  const list = qrList(q),
-    total = quoteTotal(q),
-    off = list - total,
-    pct = list ? (off / list) * 100 : 0,
-    tax = qrTax(q, o),
-    inclusive = tax && tax.g.mode === 'inclusive',
-    taxAmt = tax ? tax.cgst + tax.sgst + tax.igst : 0,
-    grand = tax && !inclusive ? tax.gross : total;
-  return `<section class="qr-card qr-fin"><header><b>Financial Summary</b></header><div class="qr-body">${qrRow('Subtotal', qrMoney(list))}<div class="qr-kv"><span>Discount</span><b class="qr-green">${pct ? pct.toFixed(2) + '% (−' + qrMoney(off) + ')' : '—'}</b></div><div class="qr-kv qr-strong"><span>Total Price</span><b>${qrMoney(total)}</b></div>${tax && taxAmt ? qrRow(inclusive ? 'GST (included)' : 'GST', qrMoney(taxAmt)) : ''}</div><div class="qr-grand"><div><small>GRAND TOTAL</small><strong>${qrMoney(grand)}</strong></div><span class="qr-pill dark">${E(q.terms || 'Net 30')} Term</span></div></section>`;
-}
-
-// ---------- left column ----------
+// ---------- details tab ----------
 function qrInfo(q, o, d, locked) {
   const start = q.createdAt ? fd(new Date(q.createdAt).toISOString().slice(0, 10)) : '—';
-  if (S.qInfoEdit && !locked) {
+  if (!locked) {
     const f = (l, c) => `<label class="qr-field"><span>${l}</span>${c}</label>`;
     return qrCard(
       'Quote Information',
@@ -152,9 +70,7 @@ function qrInfo(q, o, d, locked) {
         f(
           'Shipping address',
           `<textarea class="inp" rows="2" onchange="S.qd.shipping=this.value">${E(d.shipping)}</textarea>`
-        ) +
-        `<div class="qr-actions"><button class="qr-btn" onclick="qrToggleInfo()">Close</button><button class="qr-btn pri" onclick="storeQuote(S.qd);save();S.qInfoEdit=false;toast('Quote details saved');render()">Save</button></div>`,
-      ''
+        )
     );
   }
   return qrCard(
@@ -163,11 +79,10 @@ function qrInfo(q, o, d, locked) {
       qrRow('Start Date', start) +
       qrRow('End Date', q.exp ? fd(q.exp) : '—') +
       qrRow('Payment Terms', E(q.terms || 'Net 30')) +
-      qrRow('Owner', E(ownerLabel(o.owner))),
-    locked ? '' : `<a class="qr-link" onclick="qrToggleInfo()">Edit</a>`
+      qrRow('Owner', E(ownerLabel(o.owner)))
   );
 }
-function qrClient(q, o, d) {
+function qrClient(q, o, d, viewOnly) {
   const acc = (S.accountInfo || {})[o.account] || {},
     name = String(d.preparedFor || '').replace(/\s*\(.*\)\s*$/, ''),
     title = (String(d.preparedFor).match(/\((.*)\)\s*$/) || [])[1] || '',
@@ -191,7 +106,7 @@ function qrClient(q, o, d) {
         (billReceiverOf(q)
           ? billReceiverHtml(billReceiverOf(q), '')
           : `<div class="mut">Not filled yet — add the person who receives the bill.</div>`) +
-          (canEditBillReceiver(q)
+          (!viewOnly && canEditBillReceiver(q)
             ? `<a class="qr-link" onclick="openBillReceiver()">${billReceiverOf(q) ? 'Change' : 'Add bill receiver'}</a>`
             : '')
       ) +
@@ -199,8 +114,13 @@ function qrClient(q, o, d) {
   );
 }
 
-// ---------- right column ----------
-function qrApprovals(q, floor, locked) {
+// ---------- approvals tab ----------
+function qrApprovals(q, floor, locked, view) {
+  if (quoteIsReady(q) || q.autoApproved)
+    return qrCard(
+      'Approvals',
+      '<div class="qr-appr"><span class="qr-ok ms">check_circle</span><div><b>No approval needed</b><div class="qr-sub">Default quote at standard price. Adding a discount makes it need approval.</div></div></div>'
+    );
   const hist = (q.history || []).filter((h) =>
       ['Submitted', 'Approved', 'Rejected', 'Escalated'].includes(h.action)
     ),
@@ -221,41 +141,21 @@ function qrApprovals(q, floor, locked) {
     );
   const route = quoteRoute(q),
     count = done ? '1 / 1' : pending || q.status === 'Rejected' ? '0 / 1' : '—',
-    notes = locked
+    goesTo = locked
+      ? ''
+      : `<div class="qr-sub">${route.approver ? 'Will go to: <b>' + E(route.approver) + '</b>' : ''}${floor.length ? ', because a price is below the minimum' : ''}</div>`,
+    notes = view
       ? q.notes
         ? `<div class="qr-blk"><small>NOTES FOR APPROVAL</small><div>${E(q.notes)}</div></div>`
         : ''
-      : `<label class="qr-field"><span>Notes for approval <i class="qt-req">*</i></span><textarea id="qr-notes" class="inp" rows="3" placeholder="Explain the discount or pricing so the approver can decide." oninput="S.qd.notes=this.value">${E(q.notes || '')}</textarea></label><div class="qr-sub">${route.approver ? 'Will go to: <b>' + E(route.approver) + '</b>' : ''}${floor.length ? ' · Below minimum price → CEO' : ''}</div>`;
+      : `<label class="qr-field"><span>Notes for approval <i class="qt-req">*</i></span><textarea id="qr-notes" class="inp" rows="3" placeholder="Explain the discount or pricing so the approver can decide." oninput="S.qd.notes=this.value">${E(q.notes || '')}</textarea></label>`;
   return qrCard(
     'Approvals',
-    (rows.join('') || (locked ? '' : '')) +
+    rows.join('') +
       notes +
+      goesTo +
       (!rows.length && locked ? '<div class="qr-sub">No approval needed.</div>' : ''),
     `<span class="qr-pill ${done ? 'ok' : ''}">${count}</span>`
-  );
-}
-function qrPdfs(q) {
-  const list = q.pdfs || [],
-    sc = q.signedCopy,
-    signedRow = sc
-      ? `<div class="qr-pdf"><span class="qr-pdfi" style="background:var(--done)">${sc.type === 'application/pdf' ? 'PDF' : 'IMG'}</span><div><b>Signed copy · ${E(sc.signer || '')}</b><div class="qr-sub">Uploaded by the client ${ago(sc.at)} · ${Math.max(1, Math.round(sc.size / 1024))} KB · ${E(sc.name)}</div></div></div><div class="qr-links"><a class="qr-link" onclick="openSignedCopy('${E(q.no)}',false)">View</a><a class="qr-link" onclick="openSignedCopy('${E(q.no)}',true)">Download</a></div>`
-      : '';
-  return qrCard(
-    'Quote PDFs',
-    signedRow +
-      (list.length
-        ? list
-            .slice()
-            .reverse()
-            .map(
-              (p) =>
-                `<div class="qr-pdf"><span class="qr-pdfi">PDF</span><div><b>${E(p.name)}</b><div class="qr-sub">Created ${ago(p.at)} · ${p.kb} KB</div></div></div><div class="qr-links"><a class="qr-link" onclick="printQuote()">View</a>${quoteIsSendable(q) ? '<a class="qr-link" onclick="openSendQuote()">Email PDF</a>' : ''}</div>`
-            )
-            .join('')
-        : sc
-          ? ''
-          : '<div class="qr-sub">No PDF yet. Use “Create PDF”.</div>'),
-    `<span class="qr-pill">${list.length + (sc ? 1 : 0)}</span>`
   );
 }
 function qrActivity(q, o) {
@@ -286,101 +186,44 @@ function qrActivity(q, o) {
   );
 }
 
-// ---------- header ----------
-function qrHeader(q, o, inv, locked) {
-  const syncOk = !String(q.status).startsWith('Pending') && q.status !== 'Rejected',
-    ok = quoteApproved(q),
-    review = canReview(q),
-    menu =
-      `<details class="qr-menu"><summary class="qr-btn" aria-label="More actions"><span class="ms">expand_more</span></summary><div class="qr-pop">` +
-      `<button ${ok ? '' : 'disabled'} onclick="openSignForm()"><span class="ms">draw</span>Sign</button>` +
-      `<button ${ok ? '' : 'disabled'} onclick="openPoForm()"><span class="ms">receipt_long</span>Customer PO</button>` +
-      `<button ${quoteIsSendable(q) ? '' : 'disabled'} onclick="openSendQuote()"><span class="ms">send</span>Send to customer</button>` +
-      ((q.status === 'Expired' || quoteExpired(q)) && S.role !== 'rep'
-        ? `<button onclick="extendQuote()"><span class="ms">event_repeat</span>Extend expiry</button>`
-        : '') +
-      (!locked
-        ? `<button onclick="saveQuoteDraft()"><span class="ms">save</span>Save as draft</button>`
-        : '') +
-      (inv && canSeeInvoices()
-        ? `<button onclick="openInvoice('${inv.id}')"><span class="ms">receipt</span>Open ${E(inv.invoiceNo)}</button>`
-        : '') +
-      `<label class="qr-check" title="${canGiveDiscount() ? '' : 'Only Admin and CEO can change this'}"><input type="checkbox" ${q.showDiscount ? 'checked' : ''} ${canGiveDiscount() ? '' : 'disabled'} onchange="setShowDiscount(this.checked)"> Show discount on bill</label>` +
-      `<button onclick="nav('opp-detail')"><span class="ms">arrow_back</span>Back to opportunity</button></div></details>`;
-  return `<header class="qr-head"><div class="qr-title"><span class="qr-icon"><span class="ms">description</span></span><div><small>QUOTE</small><h1>${E(q.no)}</h1></div></div><div class="qr-acts">${q.syncedAt ? '<span class="qr-synced"><span class="ms">sync</span>Synced Quote</span>' : ''}${locked ? '' : `<button class="qr-btn" onclick="qrToggleInfo()">Edit</button>`}<button class="qr-btn" onclick="createQuotePdf()">Create PDF</button><button class="qr-btn ${q.syncedAt ? '' : 'pri'}" ${syncOk ? '' : 'disabled'} title="${syncOk ? "Copy this quote's products and total to the opportunity" : 'Not available while the quote is pending or rejected'}" onclick="syncQuote()"><span class="ms">sync</span>${q.syncedAt ? 'Re-sync' : 'Start Sync'}</button>${review ? `<button class="qr-btn bad" onclick="rejectQuote('${E(q.no)}')">Reject</button><button class="qr-btn pri" onclick="approveQuote('${E(q.no)}')">Approve</button>` : ''}${locked ? '' : `<button class="qr-btn pri" onclick="submitQuote()">Submit for Approval</button>`}${menu}</div></header>`;
-}
-
-// ---------- page ----------
-V.quote = () => {
-  const q = S.qd,
-    o = cur();
-  if (!q || !o) return V.opps();
-  const inv = q.invoiceId && S.invoices.find((i) => i.id === q.invoiceId),
-    locked = !['Draft', 'Rejected'].includes(q.status),
-    d = quoteDefaults(q, o);
-  if (!locked) {
-    if (q.address === undefined) q.address = d.address;
-    if (q.shipping === undefined) q.shipping = d.shipping;
-    if (q.toEmail === undefined) q.toEmail = d.toEmail;
-    if (q.toPhone === undefined) q.toPhone = d.toPhone;
-  }
-  const floor = belowProductFloor(q),
-    chips = [
-      `<span class="qr-pill ok">${E(quoteStatusInfo(q).text)}</span>`,
-      q.label && q.label !== 'Draft' && !locked
-        ? `<span class="qr-pill blue">${E(q.label)}</span>`
-        : '',
-      q.status === 'Expired' || quoteExpired(q) ? '<span class="qr-pill bad">Expired</span>' : '',
-      quoteSigner(q)
-        ? `<span class="qr-pill ok">${quoteSigner(q).via === 'customer' ? 'E-signed by' : 'Signed by'} ${E(quoteSigner(q).name)}</span>`
-        : '',
-      q.po ? `<span class="qr-pill ok">PO ${E(q.po.no)}</span>` : '',
-      typeof sendQuoteChips === 'function'
-        ? sendQuoteChips(q).replace(/class="chip/g, 'class="qr-pill')
-        : '',
-    ].join(' ');
-  return (
-    `<div class="qr-page"><div class="qr-crumb"><a onclick="nav('opps')">Opportunities</a> › <a onclick="nav('opp-detail')">${E(o.name)}</a> › <span>Quotes</span> › <b>${E(q.no)}</b></div>` +
-    qrHeader(q, o, inv, locked) +
-    `<div class="qr-strip"><div><small>Quote Number</small><b>${E(q.no)}</b></div><div><small>Account Name</small><b>${acctSpan(o.account)}</b><span>${E(q.name || d.name)}</span></div><div><small>Opportunity</small><a class="qr-link" onclick="nav('opp-detail')">${E(o.name)}</a></div><div class="qr-chips">${chips}</div></div>` +
-    qrPath(q) +
-    approvalBanner(q, inv).replace('class="qt-banner', 'class="qr-banner qt-banner') +
-    (floor.length && !locked
-      ? `<div class="qr-banner qt-banner wr"><span class="ms">warning</span><div><b>Below minimum price</b><div>${floor.map((i) => E(i.n)).join(', ')} — this quote goes to the CEO for approval.</div></div></div>`
-      : '') +
-    `<div class="qr-cols"><aside>${qrInfo(q, o, d, locked)}${qrClient(q, o, d)}</aside><main>${qrLines(q, locked)}<div class="qr-two">${qrCard('Primary Address', qrRow('Billing', E(d.address || '—')) + qrRow('Shipping', E(d.shipping || '—')) + qrRow('Entity Name', E(o.account)) + qrRow('Prepared For', E(d.preparedFor || '—')) + qrRow('Payment Terms', E(q.terms || 'Net 30')) + qrRow('Account Executive', E(ownerLabel(o.owner))), '<span class="qr-mut">Account</span>')}${qrFinancial(q, o)}</div>${tncSection(q, locked)}</main><aside>${qrApprovals(q, floor, locked)}${qrPdfs(q)}${qrActivity(q, o)}</aside></div></div>`
-  );
-};
-
-// "Create PDF": opens the print sheet and keeps a record of each PDF in the Quote PDFs card.
-function createQuotePdf() {
+// "Create PDF": opens the chosen document and keeps a record of it in the Quote PDFs card.
+const canOrderForm = (q) => quoteIsSendable(q);
+function createQuotePdf(type) {
   const q = S.qd;
   if (!q) return;
-  q.pdfs = q.pdfs || [];
-  q.pdfs.push({
-    name: `${q.no}-V${q.pdfs.length + 1}.pdf`,
+  if (PDF_TYPES[type].order && !canOrderForm(q))
+    return toast('Order forms are available once the quote is approved');
+  const pdfs = [...(q.pdfs || [])];
+  pdfs.push({
+    name: `${q.no}-V${pdfs.length + 1}-${PDF_TYPES[type].file}.pdf`,
+    type,
     at: Date.now(),
-    kb: 38 + q.items.length * 6,
   });
-  patchQuote(q.no, { pdfs: q.pdfs });
-  printQuote();
+  patchQuote(q.no, { pdfs });
+  render();
+  printQuote(type);
 }
-
-// Submitting without notes keeps you on the page and points at the notes box.
-const submitQuoteBeforeRecord = submitQuote;
-submitQuote = function () {
-  const q = S.qd;
-  if (q && q.items && q.items.length && !(q.notes || '').trim()) {
-    toast('Add notes for approval before submitting');
-    const t = document.getElementById('qr-notes');
-    if (t) {
-      t.scrollIntoView({ block: 'center' });
-      t.focus();
-    }
-    return;
-  }
-  return submitQuoteBeforeRecord.apply(this, arguments);
-};
+function pdfMenu(q, label = 'Create PDF') {
+  const signer = quoteSigner(q),
+    note = (t) =>
+      t.order
+        ? !canOrderForm(q)
+          ? 'Available once the quote is approved'
+          : signer
+            ? `Signed by ${E(signer.name)}`
+            : 'With space for signature and stamp'
+        : t.show
+          ? 'List price, discount and total'
+          : 'Final prices only';
+  return `<details class="qr-menu pdf-menu"><summary class="qr-btn"><span class="ms">picture_as_pdf</span>${label}<span class="ms">expand_more</span></summary><div class="qr-pop">${Object.entries(
+    PDF_TYPES
+  )
+    .map(
+      ([k, t]) =>
+        `<button ${t.order && !canOrderForm(q) ? 'disabled' : ''} onclick="createQuotePdf('${k}')"><span class="ms">${t.order ? 'draw' : 'description'}</span><span>${t.label}<small>${note(t)}</small></span></button>`
+    )
+    .join('')}</div></details>`;
+}
 
 // ---------------------------------------------------------------------------
 // New Quote pop-up
@@ -529,8 +372,7 @@ createQuoteFromForm = function (e, id, again) {
   S.quotes.forEach((x) => x.opp == o.id && x.no !== no && (x.primary = false));
   S.cur = o.id;
   S.qstep = 1;
-  S.qEdit = true;
-  S.qInfoEdit = false;
+  S.qTab = 'lines';
   save();
   if (again) {
     toast(`Quote ${no} saved`);

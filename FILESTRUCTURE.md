@@ -32,8 +32,8 @@ ceph-crm/
 │  │                             sub-tabs (cards on the right of a deal and the sub-tabs they open)
 │  ├─ products/                  products, catalogue-view, price-book (tiers, bundles, min/max)
 │  ├─ quotations/                quote-base, records, builder, list-view, status, discount-policy, quote-flow,
-│  │                             cart, send-quote (email/WhatsApp, customer link #cq/, tracking, expiry)
-│  │                             quote-record (quote record page + New Quote pop-up; last override of V.quote),
+│  │                             cart, default-quotes (ready to send), send-quote (email/WhatsApp, customer link #cq/, tracking, expiry)
+│  │                             quote-page (the quote page), quote-cards (ARR, renewal, approvals, emails, notes below it), quote-record (its building blocks + New Quote pop-up),
 │  │                             signature-sync (client e-signature always shown, open quote kept in step)
 │  ├─ approvals/                 approvals-view, approval-flow, others-select, popups
 │  ├─ invoices/                  create, submit-and-send, views, payment,
@@ -43,7 +43,7 @@ ceph-crm/
 │  ├─ ai/                        assistant (fixed questions and built-in answers, no AI service)
 │  ├─ header/                    panels, launcher, render-hook
 │  ├─ settings/                  settings, theme
-│  └─ teams/                     teams, home-board, chart-filter (week/month/year/custom), demo-deals (sample deals), rep-detail
+│  └─ teams/                     teams, home-board (quote defaults), home-dashboard (Home page), chart-filter (week/month/year/custom), demo-deals (sample deals), rep-detail
 ├─ public/logo.png               brand logo: header, sign-in page, browser tab icon
 ├─ README.md                     about the CRM, demo logins, common changes
 ├─ jsconfig.json
