@@ -127,6 +127,30 @@ function addExpiredDeals() {
   });
   S.demoExpiredSeeded = true;
 }
+// Runs once: bigger deals closing in about three months, so "Next quarter key deals" always has some.
+const DEMO_NEXT_QUARTER = [
+  ['enterprise rollout', 1, 80],
+  ['cloud expansion', 2, 95],
+  ['multi-site licence', 3, 110],
+];
+function addNextQuarterDeals() {
+  if (S.demoNextQuarterSeeded) return;
+  TEAM_ROSTER.forEach(([, owner]) => {
+    const accounts = [...new Set(S.opps.filter((o) => o.owner === owner).map((o) => o.account))];
+    if (!accounts.length) return;
+    DEMO_NEXT_QUARTER.forEach(([what, stage, ahead], n) =>
+      addDemoDeal(
+        owner,
+        accounts[(n + 2) % accounts.length],
+        what,
+        stage,
+        -ahead,
+        180000 + demoRandom(owner + 'nq' + n) * 220000
+      )
+    );
+  });
+  S.demoNextQuarterSeeded = true;
+}
 // Runs on every load: keeps the dates current. A deal whose date or stage was changed by someone is left alone.
 function moveDemoDates() {
   S.opps.forEach((o) => {
@@ -137,5 +161,6 @@ function moveDemoDates() {
 }
 addDemoDeals();
 addExpiredDeals();
+addNextQuarterDeals();
 moveDemoDates();
 save();

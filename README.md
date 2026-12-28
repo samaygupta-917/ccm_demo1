@@ -37,7 +37,7 @@ These logins are for the demo only and are checked in the browser. Add server-si
 - **Opportunities:** board and list views, tabs with sub-tabs for quotes, invoices and related lists, stages, tasks, files, activity and team view
 - **Quotations:** default quotes that can be sent without approval, four PDF types (quote or order form, with or without discount), quote builder, discount approval, customer link and e-signature
 - **Invoices:** GST invoices, part payments, overdue reminders and a client payment page
-- **Dashboard:** open and expired pipeline, stages, next steps, churn and won revenue. The Team view has the leaderboard and rep activity. Graphs over time can show a week, month, year or custom dates
+- **Dashboard:** open and expired pipeline, stages, next steps, churn and won revenue, plus revenue against target, pipeline health, weighted forecast and next quarter key deals. Each of these four opens a full report in a new tab, with Excel download and print. The Team view has the leaderboard (top three, highlights, team against team, ranking by period) and rep activity. Graphs over time can show a week, month, year or custom dates
 - **Assistant:** fixed questions with built-in answers from the CRM data. It does not use an AI service
 - **Appearance:** light, dark or system theme
 
@@ -53,13 +53,13 @@ These logins are for the demo only and are checked in the browser. Add server-si
 
 ## Common changes
 
-| To change                       | Edit                                                                               |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| Logo                            | Replace `public/logo.png`, keeping the same name                                   |
-| Logo on quotes and invoices     | Sign in as Admin or CEO, then Settings → Company & GST                             |
-| Colours                         | The variables at the top of `app/globals.css`, and its dark theme block            |
-| Assistant questions and answers | `modules/ai/assistant.js`                                                          |
-| Demo data                       | `modules/core/seed.js`, `modules/teams/teams.js` and `modules/teams/demo-deals.js` |
+| To change                       | Edit                                                                                         |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| Logo                            | Replace `public/logo.png`, keeping the same name                                             |
+| Logo on quotes and invoices     | Sign in as Admin or CEO, then Settings → Company & GST                                       |
+| Assistant questions and answers | `modules/ai/assistant.js`                                                                    |
+| Colours, marble and glass       | Top and bottom of `app/globals.css`; pictures `public/marble-light.webp`, `marble-dark.webp` |
+| Demo data                       | `modules/core/seed.js`, `modules/teams/teams.js` and `modules/teams/demo-deals.js`           |
 
 To start again with fresh demo data, use Settings → Data management.
 

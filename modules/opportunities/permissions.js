@@ -51,7 +51,6 @@ if (!S.seniorSeeded) {
 const modalBeforePermissions = modal;
 modal = function (k) {
   if (k === 'opp' && !canAddOpportunity()) return toast(NO_ADD_OPP_MSG);
-  if (k === 'partner' && !canAddPartner()) return toast(NO_ADD_PARTNER_MSG);
   return modalBeforePermissions.apply(this, arguments);
 };
 const saveOpportunityBeforePermissions = saveOpportunityExtended;

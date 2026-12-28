@@ -22,7 +22,8 @@ addEventListener('storage', (e) => {
         'opp-item',
         'quote',
         'invoice-detail',
-      ].includes(location.hash.slice(1))
+      ].includes(location.hash.slice(1)) ||
+      location.hash.startsWith('#report-')
     )
       render();
   } catch (err) {

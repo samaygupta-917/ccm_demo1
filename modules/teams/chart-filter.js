@@ -16,6 +16,7 @@ function saveChartChoice(chart, choice) {
   const mine = (S.chartPeriod[S.authUser] = S.chartPeriod[S.authUser] || {});
   mine[chart] = choice;
   save();
+  animateGraphs();
   render();
   // the page was redrawn: put the keyboard focus back on the filter
   document.querySelector(`[data-chart="${chart}"] .on`)?.focus({ preventScroll: true });

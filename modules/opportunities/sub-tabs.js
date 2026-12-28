@@ -78,7 +78,7 @@ const REL_LISTS = {
   contacts: {
     title: 'Contact Roles',
     icon: 'groups',
-    color: '#1d4ed8',
+    color: '#7a5a1e',
     rows: (o) => roles(o),
     add: () => ['Add', "modal('role')"],
     card: (r, o) =>
@@ -101,9 +101,7 @@ const REL_LISTS = {
     color: '#c2410c',
     rows: (o) => o.partners || [],
     add: () => (canAddPartner() ? ['Add', "modal('partner')"] : null),
-    card: (p) => `<b>${E(p.name)}</b>${kv('Partner Type', E(p.type || '–'))}`,
-    heads: ['Partner', 'Type'],
-    line: (p) => plainRow([`<b>${E(p.name)}</b>`, E(p.type || '–')]),
+    // card, table and total: see partners.js
   },
   renewal: {
     title: 'Corresponding Renewal',
@@ -141,7 +139,7 @@ const REL_LISTS = {
   quotes: {
     title: 'Quotes',
     icon: 'request_quote',
-    color: '#2f855a',
+    color: '#8a6414',
     rows: dealQuotes,
     add: (o) => ['New quote', `openQuote(${o.id})`],
     card: (q, o) => {
@@ -164,7 +162,7 @@ const REL_LISTS = {
   invoices: {
     title: 'Invoices',
     icon: 'receipt_long',
-    color: '#0f5e8c',
+    color: '#7a4a2a',
     show: () => canSeeInvoices(),
     rows: dealInvoices,
     card: (i, o) =>
@@ -212,7 +210,7 @@ const REL_LISTS = {
   stage: {
     title: 'Stage History',
     icon: 'timeline',
-    color: '#1e3a8a',
+    color: '#231f1a',
     rows: stageHistory,
     card: (s) =>
       `${kv('Stage', E(s.stage))}${kv('Amount', M(s.amount))}${kv('Probability (%)', stageChance(s.stage))}${kv('Close Date', s.close ? fd(s.close) : '–')}${kv('Last Modified By', E(s.by || '–'))}${kv('Last Modified', s.t ? whenText(s.t) : '–')}`,
@@ -241,7 +239,7 @@ const REL_LISTS = {
   acts: {
     title: 'Activities',
     icon: 'event_note',
-    color: '#6d3fd1',
+    color: '#8f6b2c',
     rows: (o) => S.acts[o.id] || [],
     card: (a) =>
       `<div class="flex gap-2"><span class="ms mut">${E(a.k || 'sync')}</span><div><div>${E(hideInvoiceRefs(a.x))}</div><div class="mut text-xs">${ago(a.t)}</div></div></div>`,

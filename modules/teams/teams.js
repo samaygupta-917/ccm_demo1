@@ -126,55 +126,6 @@ const personInitials = (name) =>
     .slice(0, 2)
     .join('')
     .toUpperCase();
-const RANK_COLORS = ['#d4a017', '#9aa4b2', '#b8733a'];
+const RANK_COLORS = ['#d4a017', '#8f8b84', '#b8733a'];
 const rankBadge = (n) =>
   `<span style="display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:12px;${n <= 3 ? `background:${RANK_COLORS[n - 1]};color:#fff` : 'background:var(--hov);color:var(--mut)'}">${n}</span>`;
-const progressBar = (pct) =>
-  `<div style="height:6px;width:110px;background:var(--hov);border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.round(pct))}%;background:${pct >= 100 ? 'var(--ok)' : 'var(--pr)'}"></div></div>`;
-
-function teamBoardCard(team, metric, meCode) {
-  const ranked = rankReps(teamReps(team.id), metric);
-  const totalWon = ranked.reduce((a, r) => a + r.won, 0);
-  const totalTarget = ranked.reduce((a, r) => a + r.target, 0);
-  const rows = ranked
-    .map((r) => {
-      const me = r.user.ownerCode === meCode;
-      return `<tr style="${me ? 'background:var(--hov)' : ''}"><td>${rankBadge(r.rank)}</td><td><div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full grid place-items-center text-xs font-bold" style="background:var(--hov);color:var(--pr)">${E(personInitials(r.user.name))}</span><b>${repLink(r.user.ownerCode)}</b>${me ? '<span class="chip">You</span>' : ''}</div></td><td class="text-right"><b>${M(r.won)}</b></td><td class="text-right">${r.deals}</td><td class="text-right">${M(r.pipeline)}</td><td>${Math.round(r.attain)}%</td></tr>`;
-    })
-    .join('');
-  return `<div class="card p-4"><div class="flex justify-between items-start gap-2 flex-wrap"><div><b class="text-lg">${E(team.name)}</b><div class="mut text-xs">${ranked.length} rep${ranked.length === 1 ? '' : 's'} · ranked by ${LB_METRICS[metric].toLowerCase()}</div></div><div class="text-right"><b>${M(totalWon)}</b><div class="mut text-xs">of ${M(totalTarget)} team target (${totalTarget ? Math.round((totalWon / totalTarget) * 100) : 0}%)</div></div></div>${table(['#', 'Rep', 'Won', 'Deals', 'Open pipeline', 'Target'], rows || '<tr><td colspan="6" class="mut">No reps in this team yet.</td></tr>')}</div>`;
-}
-
-function leaderboardSection() {
-  const metric = lbMetric();
-  const toggles = Object.entries(LB_METRICS)
-    .map(
-      ([k, l]) =>
-        `<button class="btn" style="${k === metric ? 'border-color:var(--pr);color:var(--pr);background:var(--hov)' : ''}" onclick="setLbMetric('${k}')">${l}</button>`
-    )
-    .join('');
-  const meCode = roleNow().owner;
-  let body, intro;
-  // Plain reps see only their own team; Senior Reps, Admin and CEO see every team.
-  if (S.role === 'rep' && !isSeniorRep(S.users.find((u) => u.id === S.authUser))) {
-    const me = S.users.find((u) => u.role === 'rep' && u.ownerCode === meCode);
-    const team = me && teamById(me.teamId);
-    if (!team)
-      return `<div class="card p-4 mb-3"><b>Team leaderboard</b><p class="mut mt-1">You have not been assigned to a team yet. Ask your admin to add you to a team.</p></div>`;
-    const inTeam = rankReps(teamReps(team.id), metric);
-    const company = rankReps(
-      S.users.filter((u) => u.role === 'rep' && u.active !== false && u.teamId),
-      metric
-    );
-    const myTeamRank = inTeam.find((r) => r.user.ownerCode === meCode);
-    const myCompanyRank = company.find((r) => r.user.ownerCode === meCode);
-    intro = myTeamRank
-      ? `You are <b>#${myTeamRank.rank}</b> of ${inTeam.length} in ${E(team.name)} and <b>#${myCompanyRank.rank}</b> of ${company.length} company-wide.`
-      : '';
-    body = teamBoardCard(team, metric, meCode);
-  } else {
-    intro = 'How every team and rep is performing against their targets.';
-    body = `<div class="grid xl:grid-cols-2 gap-3">${S.teams.map((t) => teamBoardCard(t, metric, meCode)).join('')}</div>`;
-  }
-  return `<div class="mb-3"><div class="flex items-center gap-2 flex-wrap mb-2"><span class="ms" style="color:var(--pr)">emoji_events</span><h2 class="text-lg font-bold">Team leaderboard</h2><span class="flex-1"></span>${toggles}</div><p class="mut mb-2">${intro}</p>${body}</div>`;
-}

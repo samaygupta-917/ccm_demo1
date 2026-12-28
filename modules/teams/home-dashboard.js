@@ -1,9 +1,10 @@
-// Home page. "Dashboard" has five boxes: open pipeline and expired deals, pipeline by stage, next steps
+// Home page. "Dashboard" has five boxes, then the report cards (reports.js): open pipeline and expired deals, pipeline by stage, next steps
 // (tall, in the middle), churn and won revenue. "Team" has the team's figures and the leaderboard.
 
 const setHomeScope = (scope) => {
   S.homeScope = scope;
   save();
+  animateGraphs();
   render();
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -138,15 +139,13 @@ function nextStepsCard(open) {
         )
       )
       .join('');
-  let calls = '',
-    recent = '';
+  let calls = '';
   if (S.role === 'rep') {
     const me = currentUser(),
       a = repActivity(me);
     calls = `<div class="home-figs"><div class="home-fig"><small>Calls today</small><b>${a.today.calls}</b></div><div class="home-fig"><small>Calls this week</small><b>${a.weekCalls}</b></div></div>`;
-    recent = recentCalls(me, 5);
   }
-  return `<div class="card p-4 dash-card home-next"><div class="flex items-start gap-2"><div class="flex-1"><b>Next steps</b><div class="mut text-xs mt-0.5">My activity, soonest first</div></div><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${calls}<div class="nx-list" tabindex="0" role="region" aria-label="Next steps">${urgent + tasks + steps || '<p class="mut mt-3">You are all caught up.</p>'}${recent}</div></div>`;
+  return `<div class="card p-4 dash-card home-next"><div class="flex items-start gap-2"><div class="flex-1"><b>Next steps</b><div class="mut text-xs mt-0.5">My activity, soonest first</div></div><button class="btn btn-p" onclick="openCallLog()"><span class="ms">call</span>Log a call</button></div>${calls}<div class="nx-list" tabindex="0" role="region" aria-label="Next steps">${urgent + tasks + steps || '<p class="mut mt-3">You are all caught up.</p>'}</div>${keyDealsBlock(open)}</div>`;
 }
 
 // ---------- team page ----------
@@ -206,6 +205,6 @@ V.home = () => {
           won,
           all.filter((o) => o.lost)
         )
-      : `<div class="home-grid">${pipelineCard(open)}${nextStepsCard(open)}${churnCard(open)}${stageCard(open)}${wonRevenueCard(won)}</div>`
+      : `<div class="home-grid">${pipelineCard(open)}${nextStepsCard(open)}${churnCard(open)}${stageCard(open)}${wonRevenueCard(won)}</div>${reportCards(all)}`
   }`;
 };

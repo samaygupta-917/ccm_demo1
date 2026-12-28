@@ -7,7 +7,7 @@ function brandMark(size = 44) {
   if (co.logo)
     return `<img class="doc-logo-img" src="${E(co.logo)}" alt="${E(co.name || 'Company')} logo" style="max-height:${size}px;max-width:${size * 3.2}px">`;
   const gid = 'dlg' + Math.random().toString(36).slice(2, 8); // unique per logo, or a hidden copy breaks the colour
-  return `<svg class="doc-logo-mark" width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="Logo" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#${gid})"/><path d="M33.5 15.8A13 13 0 1 0 33.5 32.2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="35.4" cy="24" r="3.8" fill="#93c5fd"/></svg>`;
+  return `<svg class="doc-logo-mark" width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="Logo" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f6b2c"/><stop offset="1" stop-color="#231f1a"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#${gid})"/><path d="M33.5 15.8A13 13 0 1 0 33.5 32.2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="35.4" cy="24" r="3.8" fill="#e6c987"/></svg>`;
 }
 const brandInitials = (name) =>
   String(name || 'Ceph CRM')
@@ -37,12 +37,15 @@ function docLetterhead(title, meta) {
       missing.length && !document.body.classList.contains('cq-mode')
         ? `<div class="doc-co-missing no-print">Ceph CRM ${missing.join(' and ')} not set — ${['admin', 'ceo'].includes(S.role) ? `<a onclick="$('#modal').innerHTML='';S.setTab='company';nav('settings')">add it in Settings → Company &amp; GST</a>` : 'ask Admin or CEO to add it in Settings → Company &amp; GST'} so it prints on quotations and invoices.</div>`
         : '';
-  return hint + `<div class="doc-head"><div class="doc-brand">${brandMark(co.logo ? 52 : 46)}<div><div class="doc-co">${E(name)}</div><div class="doc-co-sub">${lines || '<div>Sales &amp; Billing</div>'}</div></div></div><div class="doc-title"><div class="doc-kind">${E(title)}</div>${meta
-    .filter((m) => m && m[1] !== '' && m[1] != null)
-    .map(
-      (m) => `<div class="doc-meta"><span>${E(m[0])}</span><b>${m[2] ? m[1] : E(m[1])}</b></div>`
-    )
-    .join('')}</div></div><div class="doc-rule"></div>`;
+  return (
+    hint +
+    `<div class="doc-head"><div class="doc-brand">${brandMark(co.logo ? 52 : 46)}<div><div class="doc-co">${E(name)}</div><div class="doc-co-sub">${lines || '<div>Sales &amp; Billing</div>'}</div></div></div><div class="doc-title"><div class="doc-kind">${E(title)}</div>${meta
+      .filter((m) => m && m[1] !== '' && m[1] != null)
+      .map(
+        (m) => `<div class="doc-meta"><span>${E(m[0])}</span><b>${m[2] ? m[1] : E(m[1])}</b></div>`
+      )
+      .join('')}</div></div><div class="doc-rule"></div>`
+  );
 }
 
 // Company logo upload (stored as a small data URL with the company details).
@@ -87,7 +90,7 @@ function signatureSvg(name, opts = {}) {
   const r = (k) => ((Math.sin(seed + k) + 1) / 2) * 6 - 3,
     y = h - 18;
   const flourish = `M12 ${y + r(1)} C ${w * 0.3} ${y + 6 + r(2)}, ${w * 0.55} ${y - 4 + r(3)}, ${w - 20} ${y + 2 + r(4)}`;
-  return `<svg class="sig-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Signature of ${E(n)}" xmlns="http://www.w3.org/2000/svg"><text x="14" y="${h - 26}" font-family="'Mrs Saint Delafield','Segoe Script','Brush Script MT',cursive" font-size="${fs}" fill="#14306b" transform="rotate(-3 14 ${h - 26})">${E(n)}</text><path d="${flourish}" fill="none" stroke="#14306b" stroke-width="1.4" stroke-linecap="round" opacity=".75"/></svg>`;
+  return `<svg class="sig-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Signature of ${E(n)}" xmlns="http://www.w3.org/2000/svg"><text x="14" y="${h - 26}" font-family="'Mrs Saint Delafield','Segoe Script','Brush Script MT',cursive" font-size="${fs}" fill="#1f1b14" transform="rotate(-3 14 ${h - 26})">${E(n)}</text><path d="${flourish}" fill="none" stroke="#1f1b14" stroke-width="1.4" stroke-linecap="round" opacity=".75"/></svg>`;
 }
 // via: 'customer' = the client typed their name on the quote link (a real e-signature);
 // 'staff' = someone in the team recorded a signature they received offline (shown as text, not as handwriting).

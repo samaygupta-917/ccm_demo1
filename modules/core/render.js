@@ -1,7 +1,44 @@
 // Router: renders the view for the current hash.
 
 let lastRenderedView = null;
+
+// Graph animations: each graph plays once when it scrolls into view. They play when a page is opened or a
+// graph's period is changed (animateGraphs), not when the same page is redrawn after saving something.
+const GRAPHS = '.vc, .gr, .dn, .hb, .split-bar';
+let animateUntil = 0, // a page is often drawn a few times in a row; all of those count as "just opened"
+  graphWatcher = null;
+function animateGraphs() {
+  animateUntil = Date.now() + 500;
+}
+function prepareGraphs() {
+  if (graphWatcher) graphWatcher.disconnect();
+  if (
+    Date.now() > animateUntil ||
+    !window.IntersectionObserver ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return;
+  graphWatcher = new IntersectionObserver(
+    (seen, watcher) =>
+      seen.forEach((s) => {
+        if (!s.isIntersecting) return;
+        s.target.classList.replace('g-wait', 'g-play');
+        watcher.unobserve(s.target);
+      }),
+    { threshold: 0.25 }
+  );
+  document.querySelectorAll('#app :is(' + GRAPHS + ')').forEach((g) => {
+    // the parts of a graph follow each other
+    g.querySelectorAll('.vc-col, .gr-cols > div, .hb-row, circle:not(.dn-base)').forEach(
+      (part, i, all) => part.style.setProperty('--at', `${Math.round((i / all.length) * 450)}ms`)
+    );
+    g.classList.add('g-wait');
+    graphWatcher.observe(g);
+  });
+}
 function render() {
+  // Signed out: only the login page (a client's quote or payment link needs no login).
+  if (!S.authUser && !customerRoute()) return showLogin();
   let v = location.hash.slice(1) || 'home';
   if (!V[v]) v = 'home';
   const act = v == 'opp-detail' || v == 'quote' ? 'opps' : v;
@@ -26,7 +63,9 @@ function render() {
   const viewKey = v + '|' + (S.cur ?? ''),
     sameView = lastRenderedView === viewKey,
     y = window.scrollY;
+  if (!sameView) animateGraphs();
   $('#app').innerHTML = V[v]();
+  prepareGraphs();
   lastRenderedView = viewKey;
   const ed = $('[data-ed]');
   if (ed) ed.focus({ preventScroll: true });

@@ -29,7 +29,7 @@ ceph-crm/
 │  ├─ contacts/                  contacts, mobile, primary, edit
 │  ├─ opportunities/             board, fields, detail, attachments, modals,
 │  │                             new-opportunity, portal-views, ownership, slack, tabs, permissions, record-page, files-upload,
-│  │                             sub-tabs (cards on the right of a deal and the sub-tabs they open)
+│  │                             partners (add, edit and view), sub-tabs (cards on the right of a deal and the sub-tabs they open)
 │  ├─ products/                  products, catalogue-view, price-book (tiers, bundles, min/max)
 │  ├─ quotations/                quote-base, records, builder, list-view, status, discount-policy, quote-flow,
 │  │                             cart, default-quotes (ready to send), send-quote (email/WhatsApp, customer link #cq/, tracking, expiry)
@@ -43,7 +43,7 @@ ceph-crm/
 │  ├─ ai/                        assistant (fixed questions and built-in answers, no AI service)
 │  ├─ header/                    panels, launcher, render-hook
 │  ├─ settings/                  settings, theme
-│  └─ teams/                     teams, home-board (quote defaults), home-dashboard (Home page), chart-filter (week/month/year/custom), demo-deals (sample deals), rep-detail
+│  └─ teams/                     teams, home-board (quote defaults), home-dashboard (Home page), reports (dashboard report cards and full reports), leaderboard (Team view ranking), chart-filter (week/month/year/custom), demo-deals (sample deals), rep-detail
 ├─ public/logo.png               brand logo: header, sign-in page, browser tab icon
 ├─ README.md                     about the CRM, demo logins, common changes
 ├─ jsconfig.json

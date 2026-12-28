@@ -40,19 +40,6 @@ function modal(k) {
           ],
         ],
       ],
-      partner: [
-        'Add partner',
-        [
-          ['name', 'Partner name', 'text', ''],
-          [
-            'type',
-            'Partner type',
-            'select',
-            'Distributor',
-            ['Distributor', 'Reseller', 'Referral'],
-          ],
-        ],
-      ],
       edit: [
         'Edit opportunity',
         [
@@ -117,13 +104,6 @@ function sub(e, k) {
     r.push({ name: v.name, role: v.role, primary: !r.length });
     save();
     toast('Contact role added');
-    render();
-  }
-  if (k == 'partner') {
-    if (!canAddPartner()) return toast(NO_ADD_PARTNER_MSG);
-    (cur().partners = cur().partners || []).push(v);
-    save();
-    toast('Partner added');
     render();
   }
   if (k == 'edit') {
