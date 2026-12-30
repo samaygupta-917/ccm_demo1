@@ -237,51 +237,14 @@ const PDF_TYPES = {
   },
 };
 const pdfTypeOf = (q, type) => (PDF_TYPES[type] ? type : q.showDiscount ? 'discount' : 'plain');
-// Empty lines for signing on paper.
-const blankSignature = () =>
-  `<div class="sig-block sig-empty"><div class="sig-label">Accepted &amp; signed by (customer)</div>${['Name', 'Designation', 'Signature', 'Date', 'Company stamp'].map((l) => `<div class="of-line"><span>${l}</span><i></i></div>`).join('')}</div>`;
-
 function printQuote(type) {
   const q = S.qd,
     o = cur();
   if (!q || !o) return;
   const key = pdfTypeOf(q, type),
-    t = PDF_TYPES[key],
-    list = q.items.reduce((a, i) => a + i.p * i.q, 0),
-    total = quoteTotal(q),
-    signer = quoteSigner(q),
-    co = (S.settings.company || {}).name || 'Ceph CRM',
-    totals =
-      t.show && list > total
-        ? `<div>Subtotal ${M(list)}</div><div>Discount −${M(list - total)} (${(((list - total) / list) * 100).toFixed(2)}%)</div>`
-        : '',
-    client = signer
-      ? quoteSignatureHtml(q, 'Accepted & signed by (customer)')
-      : t.order
-        ? blankSignature()
-        : '';
+    t = PDF_TYPES[key];
   $('#modal').innerHTML =
-    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card p-6 w-full max-w-3xl max-h-full overflow-auto doc-sheet">${docLetterhead(
-      t.order ? 'ORDER FORM' : 'QUOTATION',
-      [
-        [t.order ? 'Order for quote' : 'Quote no.', q.no],
-        ['Date', fd(new Date(q.createdAt || Date.now()).toISOString().slice(0, 10))],
-        ['Valid until', fd(q.exp)],
-        t.order ? ['Payment terms', q.terms || 'Net 30'] : ['Status', quoteStatusInfo(q).text],
-      ]
-    )}<div class="doc-for"><div><div class="mut text-xs">Prepared for</div><b>${E(q.preparedFor || o.account)}</b><div>${E(o.account)}</div>${billReceiverHtml(billReceiverOf(q))}</div><div class="text-right"><div class="mut text-xs">Subject</div><b>${E(q.name || o.name || '')}</b></div></div>` +
-    `<div class="grid sm:grid-cols-2 gap-3 mt-3 text-sm"><div><div class="mut text-xs">Billing address</div><div style="white-space:pre-wrap">${E(q.address || '–')}</div></div><div><div class="mut text-xs">Shipping address</div><div style="white-space:pre-wrap">${E(q.shipping || '–')}</div></div></div>` +
-    `<div class="my-4">${billLinesTable(q.items, t.show)}</div><div class="text-right">${totals}<div class="text-lg font-bold">Grand total ${M(total)}</div></div>` +
-    `<div class="mt-4"><b>Terms &amp; conditions</b><div style="white-space:pre-wrap" class="text-sm">${E(effectiveTnc(q))}</div></div>` +
-    (q.po
-      ? `<p class="mt-3 text-sm"><b>Customer PO:</b> ${E(q.po.no)}${q.po.date ? ' · ' + fd(q.po.date) : ''}</p>`
-      : '') +
-    (t.order
-      ? `<p class="mt-3 text-sm">By signing this order form, ${E(o.account)} orders the products listed above from ${E(co)} at the prices shown and accepts the terms &amp; conditions.</p>`
-      : '') +
-    `<div class="doc-sign-row"><div>${client}</div><div class="sig-block text-right"><div class="sig-label">For ${E(co)}</div><div style="height:56px"></div><div class="sig-line"></div><div class="sig-name">${E(q.approvedBy ? q.approvedBy : 'Authorised signatory')}</div><div class="sig-note">${q.approvedBy ? 'Approved ' + whenText(q.approvedAt) : 'Authorised signatory'}</div></div></div>` +
-    `<div class="doc-foot">Thank you for your business. This is a computer generated ${t.order ? 'order form' : 'quotation'}.</div>` +
-    `<div class="flex flex-wrap justify-end gap-2 mt-4 no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button>${quoteIsSendable(q) ? '<button class="btn" onclick="openSendQuote()"><span class="ms">mail</span>Email quote</button>' : ''}<button class="btn btn-p" onclick="savePdf('${key}')">Print / Save PDF</button></div></div></div>`;
+    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card doc-sheet w-full max-w-3xl max-h-full overflow-auto">${quoteDocHtml(q, o, { show: t.show, order: t.order, sign: true })}<div class="dp-btns no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button>${quoteIsSendable(q) ? '<button class="btn" onclick="openSendQuote()"><span class="ms">mail</span>Email quote</button>' : ''}<button class="btn btn-p" onclick="savePdf('${key}')">Print / Save PDF</button></div></div></div>`;
 }
 // The browser's print dialog, with the file name filled in (choose "Save as PDF").
 function savePdf(type) {

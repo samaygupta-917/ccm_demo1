@@ -650,8 +650,7 @@ V.invoices = () => {
 V['invoice-detail'] = () => {
   const i = S.invoices.find((x) => x.id === S.currentInvoice);
   if (!i) return V.invoices();
-  const c = invoiceCalc(i),
-    admin = canManageBilling(),
+  const admin = canManageBilling(),
     od = invOverdueDays(i),
     last = lastReminder(i);
   const pays = (i.payments || []).length
@@ -667,69 +666,19 @@ V['invoice-detail'] = () => {
     (od
       ? `<div class="qt-banner wr mt-3"><span class="ms">schedule</span><div><b>${od} day${od === 1 ? '' : 's'} overdue</b><div>${last ? `Last reminder ${ago(last.at)} to ${E(last.to)}` : 'No reminder sent yet'}</div></div>${admin ? `<button class="btn btn-p" onclick="openReminder('${E(i.id)}')">Send reminder</button>` : ''}</div>`
       : '') +
-    `<div class="mt-4"><b>${E(i.account)}</b><div class="mut">${E(i.opportunity)}</div></div><div class="overflow-x-auto">${billLinesTable(i.items, !!i.showDiscount)}</div>` +
-    `<div class="grid sm:grid-cols-2 gap-4 mt-3"><div>${invoiceTermsBlock(i)}</div><div class="text-sm"><div class="flex justify-between"><span>Taxable value</span><span>${M(c.taxable)}</span></div>${c.g.intra ? `<div class="flex justify-between"><span>CGST</span><span>${M(c.cgst)}</span></div><div class="flex justify-between"><span>SGST</span><span>${M(c.sgst)}</span></div>` : `<div class="flex justify-between"><span>IGST</span><span>${M(c.igst)}</span></div>`}<div class="flex justify-between text-lg font-bold mt-1"><span>Grand total</span><span>${M(c.payable)}</span></div><div class="flex justify-between"><span>Received</span><span>${M(invPaid(i))}</span></div><div class="flex justify-between text-lg font-bold" style="color:${invBalance(i) ? 'var(--err)' : 'var(--ok)'}"><span>Balance due</span><span>${M(invBalance(i))}</span></div></div></div>` +
-    `<div class="mt-4"><b>Payments</b><div class="overflow-x-auto">${pays}</div></div>` +
+    `</div><div class="card doc-sheet inv-view">${invoiceSheetHtml(i)}</div><div class="card p-5">` +
+    `<div><b>Payments</b><div class="overflow-x-auto">${pays}</div></div>` +
     `<div class="flex justify-end gap-2 mt-4 flex-wrap">${!invIsOpen(i) && i.status !== 'Paid' ? `<button class="btn btn-p" onclick="sendInvoice('${E(i.id)}')">Submit to client</button>` : ''}${admin && invIsOpen(i) ? `<button class="btn btn-p" onclick="openPaymentForm('${E(i.id)}')"><span class="ms">add_card</span>Record payment</button>` : ''}${admin && invIsOpen(i) ? `<button class="btn" onclick="openReminder('${E(i.id)}')"><span class="ms">notifications_active</span>Send reminder</button>` : ''}</div></div>`
   );
 };
 
-// ---------- the printable GST invoice ----------
-function invoiceSheetHtml(i) {
-  const c = invoiceCalc(i),
-    g = c.g,
-    co = g.company,
-    cu = g.customer,
-    tax = g.enabled,
-    intra = g.intra,
-    th = (t, r) => `<th class="${r ? 'text-right' : 'text-left'}">${t}</th>`,
-    head = [
-      '#',
-      'Description',
-      tax ? 'HSN/SAC' : '',
-      'Qty',
-      'Rate',
-      'Disc %',
-      'Taxable',
-      ...(tax ? (intra ? ['CGST', 'SGST'] : ['IGST']) : []),
-      'Amount',
-    ].filter((x, k) => x !== '' || k === 0);
-  const rows = c.lines
-    .map(
-      (l, k) =>
-        `<tr><td>${k + 1}</td><td>${E(l.it.n)}<div class="mut text-xs">${E(l.it.c)}</div></td>${tax ? `<td>${E(l.hsn || '–')}</td>` : ''}<td class="text-right">${l.it.q}</td><td class="text-right">${M(l.it.p)}</td><td class="text-right">${l.it.d || 0}%</td><td class="text-right">${M(l.taxable)}</td>${tax ? (intra ? `<td class="text-right">${M(l.cgst)}<div class="mut text-xs">${l.rate / 2}%</div></td><td class="text-right">${M(l.sgst)}<div class="mut text-xs">${l.rate / 2}%</div></td>` : `<td class="text-right">${M(l.igst)}<div class="mut text-xs">${l.rate}%</div></td>`) : ''}<td class="text-right"><b>${M(l.amount)}</b></td></tr>`
-    )
-    .join('');
-  const sumRows = c.summary
-    .map(
-      (s) =>
-        `<tr><td>${E(s.hsn || '–')}</td><td class="text-right">${M(s.taxable)}</td><td class="text-right">${s.rate}%</td><td class="text-right">${M(s.cgst + s.sgst + s.igst)}</td></tr>`
-    )
-    .join('');
-  const addr = (t) => `<div style="white-space:pre-wrap">${E(t || '–')}</div>`;
-  return (
-    `<div class="inv-sheet doc-sheet text-sm">${docLetterhead(tax ? 'TAX INVOICE' : 'INVOICE', [
-      ['Invoice no.', i.invoiceNo],
-      ['Date', fd(new Date(i.sentAt || i.generatedAt || Date.now()).toISOString().slice(0, 10))],
-      ['Due', fd(invDueDate(i))],
-      ['Quotation', i.quoteNo],
-      ['State', co.state || ''],
-    ])}` +
-    `<div class="grid sm:grid-cols-2 gap-3 mt-3"><div><div class="mut text-xs">Bill to</div><b>${E(i.account)}</b>${addr(cu.address)}${cu.gstin ? `<div>GSTIN: <b>${E(cu.gstin)}</b></div>` : ''}${billReceiverHtml(invoiceBillReceiver(i))}</div><div><div class="mut text-xs">Ship to</div>${addr(cu.shipping || cu.address)}${tax ? `<div class="mt-1">Place of supply: <b>${E(cu.state || co.state || '–')}</b> (${intra ? 'intra-state: CGST + SGST' : 'inter-state: IGST'})</div>` : ''}</div></div>` +
-    `<div class="overflow-x-auto mt-3"><table class="w-full inv-table"><thead><tr>${head.map((h, k) => th(h, k > 2)).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` +
-    `<div class="grid sm:grid-cols-2 gap-4 mt-3"><div>${tax ? `<table class="w-full text-xs"><thead><tr><th class="text-left">HSN/SAC</th><th class="text-right">Taxable</th><th class="text-right">Rate</th><th class="text-right">Tax</th></tr></thead><tbody>${sumRows}</tbody></table>` : ''}</div><div><div class="flex justify-between"><span>Taxable value</span><span>${M(c.taxable)}</span></div>${tax ? (intra ? `<div class="flex justify-between"><span>CGST</span><span>${M(c.cgst)}</span></div><div class="flex justify-between"><span>SGST</span><span>${M(c.sgst)}</span></div>` : `<div class="flex justify-between"><span>IGST</span><span>${M(c.igst)}</span></div>`) : ''}${c.roundOff ? `<div class="flex justify-between"><span>Round off</span><span>${c.roundOff > 0 ? '+' : '−'}₹${Math.abs(c.roundOff).toFixed(2)}</span></div>` : ''}<div class="flex justify-between text-lg font-bold" style="border-top:1px solid var(--bd);margin-top:4px;padding-top:4px"><span>Total</span><span>${M(c.payable)}</span></div>${invPaid(i) ? `<div class="flex justify-between"><span>Received</span><span>${M(invPaid(i))}</span></div><div class="flex justify-between font-bold"><span>Balance due</span><span>${M(invBalance(i))}</span></div>` : ''}</div></div>` +
-    `<div class="mt-2"><span class="mut">Amount in words:</span> <b>${rupeesInWords(c.payable)}</b></div>` +
-    (co.bank ? `<div class="mt-3"><b>Bank details</b>${addr(co.bank)}</div>` : '') +
-    `<div class="mt-3"><b>Terms &amp; conditions</b><div style="white-space:pre-wrap" class="text-xs">${E(i.tnc || effectiveTnc(S.quotes.find((q) => q.no === i.quoteNo) || {}))}</div></div>` +
-    `<div class="flex justify-between mt-6 text-xs"><span class="mut">This is a computer generated invoice.</span><span style="text-align:center">For ${E(co.name || 'the company')}<br><br><br>Authorised signatory</span></div></div>`
-  );
-}
+// ---------- the printable GST invoice (its page: documents.js) ----------
 function openInvoiceSheet(id) {
   const i = S.invoices.find((x) => x.id === id);
   if (!i) return;
   if (!companyInfo().name) toast('Add your company & GSTIN in Settings → Company & GST');
   $('#modal').innerHTML =
-    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card p-6 w-full max-w-4xl max-h-full overflow-auto">${invoiceSheetHtml(i)}<div class="flex justify-end gap-2 mt-4 no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button><button class="btn btn-p" onclick="printInvoice('${E(id)}',true)"><span class="ms">picture_as_pdf</span>Download PDF</button></div></div></div>`;
+    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card doc-sheet w-full max-w-3xl max-h-full overflow-auto">${invoiceSheetHtml(i)}<div class="dp-btns no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button><button class="btn btn-p" onclick="printInvoice('${E(id)}',true)"><span class="ms">picture_as_pdf</span>Download PDF</button></div></div></div>`;
 }
 // Opens the invoice and the browser's print dialog, with the file name set to the invoice number
 // (choose "Save as PDF" as the printer).

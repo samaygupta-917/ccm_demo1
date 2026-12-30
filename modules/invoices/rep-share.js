@@ -270,7 +270,7 @@ function payDownloadPdf() {
     i = invoiceOfQuote(q);
   if (!i) return;
   $('#modal').innerHTML =
-    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card p-6 w-full max-w-4xl max-h-full overflow-auto">${invoiceSheetHtml(i)}<div class="flex justify-end gap-2 mt-4 no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button><button class="btn btn-p" onclick="printInvoiceForClient()"><span class="ms">picture_as_pdf</span>Save as PDF / Print</button></div></div></div>`;
+    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card doc-sheet w-full max-w-3xl max-h-full overflow-auto">${invoiceSheetHtml(i)}<div class="dp-btns no-print"><button class="btn" onclick="$('#modal').innerHTML=''">Close</button><button class="btn btn-p" onclick="printInvoiceForClient()"><span class="ms">picture_as_pdf</span>Save as PDF / Print</button></div></div></div>`;
   printInvoiceForClient();
 }
 function printInvoiceForClient() {

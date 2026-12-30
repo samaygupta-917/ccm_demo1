@@ -20,7 +20,7 @@ ceph-crm/
 │  ├─ database.js
 │  └─ permissions.js
 ├─ modules/                      runtime source, one folder per domain
-│  ├─ core/                      helpers, branding (logo, letterhead, e-signature, FAB), seed, state,
+│  ├─ core/                      helpers, branding (logo, letterhead, e-signature, FAB), documents (quote, order form and invoice page), seed, state,
 │  │                             render, sync, fab-hook (shows the FAB only when signed in)
 │  ├─ auth/                      roles, login, role-picker, portal-nav, portal-render
 │  ├─ users/                     users, admin

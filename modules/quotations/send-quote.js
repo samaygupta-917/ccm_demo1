@@ -333,17 +333,7 @@ function renderCustomerQuote() {
     : '';
   app.innerHTML =
     toolbar +
-    `<div class="card p-4 md:p-6 doc-sheet">${docLetterhead('QUOTATION', [
-      ['Quote no.', q.no],
-      ['Valid until', fd(q.exp)],
-    ])}${q.name ? `<div class="font-semibold">${E(q.name)}</div>` : ''}${banner ? `<div class="mt-3">${banner}</div>` : ''}` +
-    `<div class="grid sm:grid-cols-2 gap-3 mt-4 text-sm"><div><div class="mut text-xs">Prepared for</div><b>${E(q.preparedFor || o.account || '')}</b><div class="mut">${E(o.account || '')}</div>${billReceiverHtml(billReceiverOf(q))}</div><div><div class="mut text-xs">Billing address</div><div style="white-space:pre-wrap">${E(q.address || '–')}</div><div class="mut text-xs mt-2">Shipping address</div><div style="white-space:pre-wrap">${E(q.shipping || '–')}</div></div></div>` +
-    `<div class="my-4 overflow-x-auto">${billLinesTable(q.items, !!q.showDiscount)}</div><div class="text-right text-lg font-bold">Grand total ${M(quoteTotal(q))}</div>` +
-    `<div class="mt-4"><b>Terms &amp; conditions</b><div style="white-space:pre-wrap" class="text-sm">${E(effectiveTnc(q))}</div></div>` +
-    (cs && cs.status === 'Accepted' && cs.name
-      ? `<div class="doc-sign-row">${signatureBlock(cs.name, cs.at, 'Accepted & signed by', cs.via === 'paper' ? 'paper' : 'customer')}</div>`
-      : '') +
-    paperBlock +
+    `<div class="card doc-sheet">${quoteDocHtml(q, o, { show: !!q.showDiscount, banner: banner ? `<div class="mt-4">${banner}</div>` : '', after: paperBlock })}` +
     `</div>${actions}${paperCard}`;
 }
 // Live signature preview: Agree & submit unlocks once a full name is typed and the box is ticked.

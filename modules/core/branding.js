@@ -18,10 +18,10 @@ const brandInitials = (name) =>
     .join('');
 
 // Letterhead used at the top of a quotation or invoice.
-// meta: [[label, value], ...] printed on the right under the document title.
-function docLetterhead(title, meta) {
-  const co = (S.settings && S.settings.company) || {},
-    name = co.name || 'Ceph CRM',
+// meta: [[label, value], ...] on the right under the title: the document's number first, then its dates.
+// co: the company details to print (an invoice keeps its own copy)
+function docLetterhead(title, meta, co = (S.settings && S.settings.company) || {}) {
+  const name = co.name || 'Ceph CRM',
     lines = [
       co.address ? `<div class="doc-co-addr">${E(co.address)}</div>` : '',
       co.gstin
@@ -37,14 +37,16 @@ function docLetterhead(title, meta) {
       missing.length && !document.body.classList.contains('cq-mode')
         ? `<div class="doc-co-missing no-print">Ceph CRM ${missing.join(' and ')} not set — ${['admin', 'ceo'].includes(S.role) ? `<a onclick="$('#modal').innerHTML='';S.setTab='company';nav('settings')">add it in Settings → Company &amp; GST</a>` : 'ask Admin or CEO to add it in Settings → Company &amp; GST'} so it prints on quotations and invoices.</div>`
         : '';
+  const rows = meta.filter((m) => m && m[1] !== '' && m[1] != null);
   return (
     hint +
-    `<div class="doc-head"><div class="doc-brand">${brandMark(co.logo ? 52 : 46)}<div><div class="doc-co">${E(name)}</div><div class="doc-co-sub">${lines || '<div>Sales &amp; Billing</div>'}</div></div></div><div class="doc-title"><div class="doc-kind">${E(title)}</div>${meta
-      .filter((m) => m && m[1] !== '' && m[1] != null)
-      .map(
-        (m) => `<div class="doc-meta"><span>${E(m[0])}</span><b>${m[2] ? m[1] : E(m[1])}</b></div>`
-      )
-      .join('')}</div></div><div class="doc-rule"></div>`
+    `<div class="doc-head"><div class="doc-brand"><div class="doc-name">${brandMark(co.logo ? 40 : 34)}<div class="doc-co">${E(name)}</div></div><div class="doc-co-sub">${lines || '<div>Sales &amp; Billing</div>'}</div></div><div class="doc-title"><div class="doc-kind">${E(title)}</div>${rows
+      .slice(0, 1)
+      .map((m) => `<div class="doc-no">${E(m[0])} <b>${E(m[1])}</b></div>`)
+      .join('')}<div class="doc-meta">${rows
+      .slice(1)
+      .map((m) => `<span>${E(m[0])}: ${E(m[1])}</span>`)
+      .join('')}</div></div></div>`
   );
 }
 
