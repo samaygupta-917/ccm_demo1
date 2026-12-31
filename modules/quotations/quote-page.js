@@ -150,21 +150,23 @@ function filterQuoteLines(v) {
     .forEach((r) => (r.hidden = !!t && !r.dataset.find.includes(t)));
 }
 function addLineMenu() {
-  const products = S.products.filter((p) => p.active !== false),
-    bundles = priceBook().bundles.filter((b) => b.active !== false);
-  return `<details class="qr-menu qp-add"><summary class="qr-btn"><span class="ms">add</span>Add line item</summary><div class="qr-pop">${products
+  const bundles = priceBook().bundles.filter((b) => b.active !== false),
+    picked = cartCount();
+  return `<details class="qr-menu qp-add"><summary class="qr-btn"><span class="ms">add</span>Add line item</summary><div class="qr-pop">${productFamilies(
+    activeProducts()
+  )
     .map(
-      (p) =>
-        `<button onclick="addQuoteProduct('${E(p.code)}')"><span class="qp-grow">${E(p.name)}<small>${E(p.code)}</small></span>${M(p.listPrice)}</button>`
+      (f, k) =>
+        `<button onclick="openCart(${k})"><span class="ms">${familyIcon(f)}</span><span class="qp-grow">${E(f)}<small>${familySummary(f)}</small></span><span class="ms">chevron_right</span></button>`
     )
-    .join('')}${bundles
+    .join('')}${bundles.length ? '<hr>' : ''}${bundles
     .map(
       (b) =>
         `<button onclick="addQuoteBundle('${E(b.id)}')"><span class="qp-grow">${E(b.name)}<small>Bundle</small></span>${b.pct}% off</button>`
     )
     .join(
       ''
-    )}<hr><button onclick="openCart()"><span class="ms">shopping_cart</span>Add several from the cart${cartCount() ? ` (${cartCount()})` : ''}</button>${
+    )}${picked || canGiveDiscount() ? '<hr>' : ''}${picked ? `<button onclick="openCart()"><span class="ms">shopping_cart</span>Products picked earlier (${picked})</button>` : ''}${
     canGiveDiscount()
       ? '<button onclick="applyTieredDiscount()"><span class="ms">percent</span>Apply quantity discount</button>'
       : ''
@@ -181,7 +183,7 @@ function qpLines(q, locked) {
             locked
               ? v + (f === 'd' ? '%' : '')
               : `<input class="qr-num" type="number" value="${v}" aria-label="${label}" ${more} onchange="changeQuoteItem(${k},'${f}',this.value)">`;
-        return `<tr data-find="${E(find)}" ${term && !find.includes(term) ? 'hidden' : ''}><td><b>${E(i.n)}</b><div class="qp-sku">${E(i.c)}</div>${i.bundle ? `<span class="qr-tag">Bundle: ${E(i.bundle)}</span>` : ''}${floor.includes(i) ? '<span class="qr-tag bad">Below minimum price</span>' : ''}</td><td class="qp-term">${months} months<div>${E(q.terms || 'Net 30')}</div></td><td class="qr-r">${M(i.p)}</td><td class="qr-r">${num('q', i.q, 'Quantity', 'min="1"')}</td><td class="qr-r">${num('d', i.d, 'Discount percent', 'min="0" max="100" step="0.1"')}</td><td class="qr-r"><b>${M(i.p * i.q * (1 - i.d / 100))}</b></td>${locked ? '' : `<td class="qr-r"><button class="qr-x" title="Remove" aria-label="Remove ${E(i.n)}" onclick="removeQuoteItem(${k})"><span class="ms">delete</span></button></td>`}</tr>`;
+        return `<tr data-find="${E(find)}" ${term && !find.includes(term) ? 'hidden' : ''}><td><b>${E(i.n)}</b><div class="qp-sku">${E(itemSub(i))}</div>${i.bundle ? `<span class="qr-tag">Bundle: ${E(i.bundle)}</span>` : ''}${floor.includes(i) ? '<span class="qr-tag bad">Below minimum price</span>' : ''}</td><td class="qp-term">${i.once ? 'One time' : `${months} months`}<div>${E(q.terms || 'Net 30')}</div></td><td class="qr-r">${M(i.p)}</td><td class="qr-r">${num('q', i.q, 'Quantity', 'min="1"')}</td><td class="qr-r">${num('d', i.d, 'Discount percent', 'min="0" max="100" step="0.1"')}</td><td class="qr-r"><b>${M(i.p * i.q * (1 - i.d / 100))}</b></td>${locked ? '' : `<td class="qr-r"><button class="qr-x" title="Remove" aria-label="Remove ${E(i.n)}" onclick="removeQuoteItem(${k})"><span class="ms">delete</span></button></td>`}</tr>`;
       })
       .join('');
   return `<div class="qr-scroll"><table class="qr-table qp-table"><thead><tr><th>Product &amp; SKU</th><th>Billing term</th><th class="qr-r">List price</th><th class="qr-r">Qty</th><th class="qr-r">Discount (%)</th><th class="qr-r">Net total</th>${locked ? '' : '<th></th>'}</tr></thead><tbody>${rows || '<tr><td colspan="7" class="qr-mut">No products yet. Use “Add line item”.</td></tr>'}</tbody></table></div>`;
@@ -325,7 +327,7 @@ qrPdfs = function (q) {
       (sc
         ? row(
             `Signed copy${sc.signer ? ' by ' + E(sc.signer) : ''}`,
-            `Uploaded by the client, ${whenText(sc.at)}`,
+            `Uploaded by ${E(sc.by || 'the client')}, ${whenText(sc.at)}`,
             `openSignedCopy('${n}',false)`,
             `<button class="qr-x" title="Download" aria-label="Download signed copy" onclick="openSignedCopy('${n}',true)"><span class="ms">download</span></button>`
           )
@@ -456,7 +458,7 @@ const renderCustomerQuoteBeforePreview = renderCustomerQuote;
 renderCustomerQuote = function () {
   renderCustomerQuoteBeforePreview.apply(this, arguments);
   if (!quotePreview()) return;
-  document.querySelectorAll('#cq-sign, #cq-paper, .pay-cta').forEach((el) => el.remove());
+  document.querySelectorAll('#cq-accept-card, .pay-cta').forEach((el) => el.remove());
   $('#app').insertAdjacentHTML(
     'afterbegin',
     '<div class="qt-banner mb-3 no-print"><span class="ms">visibility</span><div><b>Preview</b><div>This is what the client sees. They also get the buttons to accept and sign.</div></div></div>'

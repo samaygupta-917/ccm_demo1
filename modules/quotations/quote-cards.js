@@ -1,8 +1,8 @@
 // Cards below the line items on the quote page: ARR, renewal, approval requests, emails, notes and invoice.
 
 // ---------- ARR ----------
-// Prices are for the whole term, so ARR is the total divided by the number of years.
-const quoteArr = (q) => quoteTotal(q) / (q.years || 1);
+// Prices are for the whole term, so ARR is the total divided by the number of years. One-time charges don't count.
+const quoteArr = (q) => recurringTotal(q.items) / (q.years || 1);
 function arrCard(q, o) {
   const arr = quoteArr(q),
     before = +gv(o, 'priorArr') || 0,
@@ -12,6 +12,9 @@ function arrCard(q, o) {
     `<div class="qp-big">${M(Math.round(arr))}<small>per year</small></div>` +
       qrRow('Monthly (MRR)', M(Math.round(arr / 12))) +
       qrRow('Contract term', `${12 * (q.years || 1)} months`) +
+      (q.items.some((i) => i.once)
+        ? qrRow('One-time charges', M(Math.round(quoteTotal(q) - recurringTotal(q.items))))
+        : '') +
       qrRow('Total contract value', M(quoteTotal(q))) +
       qrRow('Previous ARR', before ? M(before) : 'Not set') +
       (before ? qrRow('Change', `${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(1)}%`) : ''),

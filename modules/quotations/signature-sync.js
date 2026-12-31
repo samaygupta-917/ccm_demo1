@@ -1,6 +1,6 @@
 // Keeps the client's e-signature in step everywhere in the CRM.
 // The quote page edits a working copy (S.qd). When the client signs from their link (often in another tab or
-// browser), only the stored quote changes, so the copy is refreshed from the stored quote on every render.
+// browser), only the stored quote changes, so the copy is refreshed from the stored quote on every render. Changes from other tabs arrive through core/sync.js.
 
 const CLIENT_OWNED_QUOTE_KEYS = [
   'customer',
@@ -53,16 +53,4 @@ render = function () {
   syncOpenQuoteFromStore();
   return renderBeforeSignatureSync.apply(this, arguments);
 };
-// another tab (the client's link) changed the data: refresh the open quote page
-addEventListener('storage', (e) => {
-  if (e.key !== KEY || clientRoute()) return;
-  syncOpenQuoteFromStore();
-  if (
-    ['quote', 'opp-detail', 'opp-item', 'invoice-detail', 'invoices'].includes(
-      location.hash.slice(1)
-    ) &&
-    S.authUser
-  )
-    render();
-});
 syncOpenQuoteFromStore();

@@ -60,7 +60,7 @@ function addQuoteBundle(id) {
     const pct = Math.min(+b.pct || 0, maxDiscountFor(p.code, p.listPrice)),
       ex = S.qd.items.find((i) => i.c === p.code && i.bundle === b.name);
     if (ex) ex.q += bi.q;
-    else S.qd.items.push({ n: p.name, c: p.code, p: p.listPrice, q: bi.q, d: pct, bundle: b.name });
+    else S.qd.items.push({ ...productItem(p, bi.q, S.qd.years), d: pct, bundle: b.name });
   });
   toast(`Bundle “${b.name}” added`);
   render();
@@ -183,11 +183,13 @@ function openBundleForm(id = '') {
     `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><form class="card p-5 w-full max-w-lg max-h-full overflow-auto space-y-3" onsubmit="saveBundle(event,'${E(id)}')"><h2 class="text-lg font-bold">${id ? 'Edit' : 'New'} bundle</h2>` +
     `<label class="block">Bundle name *<input class="inp" name="name" required value="${E(b.name || '')}"></label>` +
     `<label class="block">Bundle discount % *<input class="inp" name="pct" type="number" min="0" max="100" step="0.1" required value="${b.pct ?? 10}"></label>` +
-    `<div><b>Products and quantity</b><div class="grid gap-1 mt-1">${S.products
-      .filter((p) => p.active !== false)
+    `<div><b>Products and quantity</b><div class="grid gap-1 mt-1">${productFamilies(
+      activeProducts()
+    )
+      .flatMap((f) => activeProducts().filter((p) => familyOf(p) === f))
       .map(
-        (p) =>
-          `<label class="flex items-center gap-2"><input class="inp" style="width:80px" type="number" min="0" name="q_${E(p.code)}" value="${qty(p.code)}"><span>${E(p.name)} <span class="mut text-xs">${E(p.code)} · ${M(p.listPrice)}</span></span></label>`
+        (p, k, all) =>
+          `${k && familyOf(p) === familyOf(all[k - 1]) ? '' : `<b class="pc-sep">${E(familyOf(p))}</b>`}<label class="flex items-center gap-2"><input class="inp" style="width:80px" type="number" min="0" name="q_${E(p.code)}" value="${qty(p.code)}"><span>${E(p.name)} <span class="mut text-xs">${E(p.code)} · ${M(p.listPrice)}</span></span></label>`
       )
       .join(
         ''
@@ -247,10 +249,11 @@ SETTINGS_PANELS.pricebook = function () {
         })
         .join('')
     : '<tr><td colspan="5" class="mut">No bundles yet</td></tr>';
-  const prodRows = S.products
+  const prodRows = productFamilies(S.products)
+    .flatMap((f) => S.products.filter((p) => familyOf(p) === f))
     .map(
-      (p) =>
-        `<tr><td><b>${E(p.name)}</b><div class="mut text-xs">${E(p.code)}</div></td><td><input class="inp" type="number" min="0.01" step="0.01" value="${p.minPrice}" ${dis} aria-label="Minimum price" onchange="pbSetProduct('${E(p.code)}','minPrice',this.value)"></td><td><input class="inp" type="number" min="0.01" step="0.01" value="${p.listPrice}" ${dis} aria-label="List price" onchange="pbSetProduct('${E(p.code)}','listPrice',this.value)"></td><td><input class="inp" type="number" min="0.01" step="0.01" value="${p.maxPrice}" ${dis} aria-label="Maximum price" onchange="pbSetProduct('${E(p.code)}','maxPrice',this.value)"></td><td><input class="inp" placeholder="uses global tiers" value="${E(tiersText(p.tiers))}" ${dis} aria-label="Product tiers" onchange="pbSetProduct('${E(p.code)}','tiers',this.value)"></td></tr>`
+      (p, k, all) =>
+        `${k && familyOf(p) === familyOf(all[k - 1]) ? '' : `<tr><td colspan="5"><b class="pc-sep">${E(familyOf(p))}</b></td></tr>`}<tr><td><b>${E(p.name)}</b><div class="mut text-xs">${E(p.code)}</div></td><td><input class="inp" type="number" min="0.01" step="0.01" value="${p.minPrice}" ${dis} aria-label="Minimum price" onchange="pbSetProduct('${E(p.code)}','minPrice',this.value)"></td><td><input class="inp" type="number" min="0.01" step="0.01" value="${p.listPrice}" ${dis} aria-label="List price" onchange="pbSetProduct('${E(p.code)}','listPrice',this.value)"></td><td><input class="inp" type="number" min="0.01" step="0.01" value="${p.maxPrice}" ${dis} aria-label="Maximum price" onchange="pbSetProduct('${E(p.code)}','maxPrice',this.value)"></td><td><input class="inp" placeholder="uses global tiers" value="${E(tiersText(p.tiers))}" ${dis} aria-label="Product tiers" onchange="pbSetProduct('${E(p.code)}','tiers',this.value)"></td></tr>`
     )
     .join('');
   return (

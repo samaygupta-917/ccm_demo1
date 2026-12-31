@@ -85,14 +85,16 @@ function newOppTeamChanged(sel) {
 
 // Products: tick one or more, set a quantity for each. The amount is then worked out from them.
 function newOppProducts() {
-  const rows = S.products
-    .filter((p) => p.active !== false)
-    .map(
-      (p) =>
-        `<label class="flex items-center gap-2 py-1"><input type="checkbox" name="prod" value="${E(p.code)}" onchange="newOppProductsChanged(this.form)"><span class="flex-1 min-w-0"><b>${E(p.name)}</b> <span class="mut text-xs">${E(p.code)} · ${M(p.listPrice)}</span></span><input class="inp" style="width:72px" type="number" min="1" step="1" value="1" name="qty_${E(p.code)}" aria-label="Quantity for ${E(p.name)}" disabled onchange="newOppProductsChanged(this.form)"></label>`
-    )
-    .join('');
-  return `<div class="sm:col-span-2"><div class="font-semibold">Products <span class="mut text-xs font-normal">(optional — choose one or more)</span></div><div class="card p-2 mt-1 overflow-auto" style="max-height:180px">${rows || '<span class="mut">No active products.</span>'}</div></div>`;
+  const row = (p) =>
+      `<label class="flex items-center gap-2 py-1"><input type="checkbox" name="prod" value="${E(p.code)}" onchange="newOppProductsChanged(this.form)"><span class="flex-1 min-w-0"><b>${E(p.name)}</b> <span class="mut text-xs">${E(p.code)} · ${M(p.listPrice)} ${E(productUnit(p))}</span></span><input class="inp" style="width:72px" type="number" min="1" step="1" value="1" name="qty_${E(p.code)}" aria-label="Quantity for ${E(p.name)}" disabled onchange="newOppProductsChanged(this.form)"></label>`,
+    list = activeProducts(),
+    rows = productFamilies(list)
+      .map((f) => {
+        const mine = list.filter((p) => familyOf(p) === f);
+        return `<details class="pc-group"><summary><span class="ms">${familyIcon(f)}</span><b>${E(f)}</b><span class="mut text-xs">${plural(mine.length, 'product')}</span></summary>${mine.map(row).join('')}</details>`;
+      })
+      .join('');
+  return `<div class="sm:col-span-2"><div class="font-semibold">Products <span class="mut text-xs font-normal">(optional — choose one or more)</span></div><div class="card p-2 mt-1 overflow-auto" style="max-height:260px">${rows || '<span class="mut">No active products.</span>'}</div></div>`;
 }
 function newOppProductsChanged(form) {
   let total = 0,
@@ -171,7 +173,7 @@ function saveOpportunityExtended(e) {
       .map((code) => {
         const p = S.products.find((x) => x.code === code);
         const q = Math.max(1, Math.floor(+v['qty_' + code] || 1));
-        return p && { n: p.name, c: p.code, p: p.listPrice, q, d: 0 };
+        return p && productItem(p, q);
       })
       .filter(Boolean),
     a = picked.length ? picked.reduce((s, i) => s + i.p * i.q, 0) : +v.amount,

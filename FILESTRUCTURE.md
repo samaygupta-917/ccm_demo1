@@ -30,7 +30,7 @@ ceph-crm/
 │  ├─ opportunities/             board, fields, detail, attachments, modals,
 │  │                             new-opportunity, portal-views, ownership, slack, tabs, permissions, record-page, files-upload,
 │  │                             partners (add, edit and view), sub-tabs (cards on the right of a deal and the sub-tabs they open)
-│  ├─ products/                  products, catalogue-view, price-book (tiers, bundles, min/max)
+│  ├─ products/                  plans (ERP, CRM, VOIP, Hosting, Website plans and add-ons), products, catalogue-view, price-book (tiers, bundles, min/max)
 │  ├─ quotations/                quote-base, records, builder, list-view, status, discount-policy, quote-flow,
 │  │                             cart, default-quotes (ready to send), send-quote (email/WhatsApp, customer link #cq/, tracking, expiry)
 │  │                             quote-page (the quote page), quote-cards (ARR, renewal, approvals, emails, notes below it), quote-record (its building blocks + New Quote pop-up),

@@ -18,8 +18,10 @@ function multiYearQuote(o, years) {
     showDiscount: false,
     items: o.items.map((i) => ({
       ...clone(i),
-      n: `${i.n} (${years} years)`,
-      p: i.p * years,
+      // a one-time charge (website, setup, training) is not multiplied by the years
+      n: i.once ? i.n : `${i.n} (${years} years)`,
+      p: i.once ? i.p : i.p * years,
+      ...(i.unit && !i.once ? { unit: i.unit.replace('per year', `${years} years`) } : {}),
       d: 0,
     })),
     createdAt: Date.now(),
@@ -38,6 +40,8 @@ function defaultQuotesOf(o) {
     list = standard
       ? [{ label: 'Standard quote', total: quoteTotal(standard), years: 1, no: standard.no }]
       : [];
+  // no longer terms for a deal with only one-time work
+  if (o.items.every((i) => i.once)) return list;
   DEFAULT_TERMS_YEARS.forEach((years) => {
     if (mine.some((q) => q.years === years && q.status !== 'Expired')) return;
     const q = multiYearQuote(o, years);

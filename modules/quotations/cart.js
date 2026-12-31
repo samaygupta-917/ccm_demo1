@@ -1,13 +1,7 @@
-// Product cart on the quote: pick several products with quantities, review the cart, then add it all to the quote.
+// Add products to a quote: pick plans, add-ons and other products with quantities, then add them all at once.
 
 S.cart = S.cart || {};
 const cartCount = () => Object.values(S.cart).reduce((a, n) => a + n, 0);
-const cartTotal = () =>
-  Object.entries(S.cart).reduce(
-    (a, [c, n]) => a + ((S.products.find((p) => p.code === c) || {}).listPrice || 0) * n,
-    0
-  );
-
 const quoteLinesCardBeforeCart = quoteLinesCard;
 quoteLinesCard = function () {
   let html = quoteLinesCardBeforeCart.apply(this, arguments);
@@ -20,35 +14,64 @@ quoteLinesCard = function () {
     );
   return html;
 };
-function openCart() {
+// "3 plans, 4 add-ons" under a group in the Add line item menu.
+function familySummary(f) {
+  const list = activeProducts().filter((p) => familyOf(p) === f),
+    n = (kind) => list.filter((p) => (p.kind || '') === kind).length;
+  return [
+    n('plan') && plural(n('plan'), 'plan'),
+    n('addon') && plural(n('addon'), 'add-on'),
+    n('') && plural(n(''), 'product'),
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+// Pick plans and add-ons with quantities. Nothing goes on the quote until "Add to quote".
+let cartTab = 0;
+function openCart(tab) {
   const q = S.qd;
   if (!q || !['Draft', 'Rejected'].includes(q.status))
-    return toast('Open a draft quote to use the cart');
-  const term = (S.cartQ || '').toLowerCase(),
-    prods = S.products.filter(
-      (p) => p.active !== false && (!term || (p.name + ' ' + p.code).toLowerCase().includes(term))
+    return toast('Open a draft quote to add products');
+  const old = $('#modal .pc-body'),
+    scroll = old && tab === undefined ? old.scrollTop : 0;
+  if (tab !== undefined) {
+    cartTab = tab;
+    S.cartQ = '';
+  }
+  const all = activeProducts(),
+    families = productFamilies(all),
+    family = families[cartTab] || families[0],
+    term = (S.cartQ || '').trim().toLowerCase(),
+    list = all.filter((p) =>
+      term
+        ? `${p.name} ${p.code} ${familyOf(p)}`.toLowerCase().includes(term)
+        : familyOf(p) === family
     ),
-    rows =
-      prods
-        .map(
-          (p) =>
-            `<div class="flex items-center gap-2 py-2" style="border-bottom:1px solid var(--bd)"><div class="flex-1 min-w-0"><b>${E(p.name)}</b><div class="mut text-xs">${E(p.code)} · ${M(p.listPrice)}</div></div><button class="btn" aria-label="Less" onclick="cartSet('${E(p.code)}',${(S.cart[p.code] || 0) - 1})">−</button><input class="inp" style="width:64px;text-align:center" type="number" min="0" value="${S.cart[p.code] || 0}" aria-label="Quantity of ${E(p.name)}" onchange="cartSet('${E(p.code)}',this.value)"><button class="btn" aria-label="More" onclick="cartSet('${E(p.code)}',${(S.cart[p.code] || 0) + 1})">+</button></div>`
-        )
-        .join('') || '<p class="mut py-3">No products match.</p>',
-    lines = Object.entries(S.cart)
-      .map(([c, n]) => {
-        const p = S.products.find((x) => x.code === c);
-        return p
-          ? `<div class="flex justify-between gap-2 text-sm py-1"><span>${n} × ${E(p.name)}</span><span>${M(p.listPrice * n)}</span></div>`
-          : '';
-      })
-      .join('');
+    plans = term ? [] : list.filter((p) => p.kind === 'plan'),
+    rest = list.filter((p) => !plans.includes(p)),
+    count = (p) => {
+      const n = S.cart[p.code] || 0,
+        set = (v) => `onclick="cartSet('${E(p.code)}',${v})"`;
+      return n
+        ? `<span class="pc-step"><button type="button" class="btn" aria-label="Less" ${set(n - 1)}>−</button><input class="inp" type="number" min="0" value="${n}" aria-label="Quantity of ${E(p.name)}" onchange="cartSet('${E(p.code)}',this.value)"><button type="button" class="btn" aria-label="More" ${set(n + 1)}>+</button></span>`
+        : `<button type="button" class="btn pc-pick" aria-label="Select ${E(p.name)}" ${set(1)}>${p.kind === 'plan' ? 'Select' : 'Add'}</button>`;
+    },
+    row = (p) =>
+      `<div class="pc-row"><div><b>${E(p.kind === 'addon' && !term ? p.plan || p.name : p.name)}</b><small>${E(p.code)}</small></div><div class="pc-cost">${M(p.listPrice)}<small>${E(productUnit(p))}</small></div>${count(p)}</div>`,
+    picked = Object.entries(S.cart)
+      .map(([c, n]) => [S.products.find((p) => p.code === c), n])
+      .filter(([p]) => p),
+    // a multi-year quote charges the yearly price for each year
+    once = picked.reduce((a, [p, n]) => a + (p.billing === 'once' ? p.listPrice * n : 0), 0),
+    total = picked.reduce((a, [p, n]) => a + productItem(p, n, q.years).p * n, 0);
   $('#modal').innerHTML =
-    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card p-5 w-full max-w-2xl max-h-full overflow-auto"><div class="flex items-center gap-2"><span class="ms" style="color:var(--pr)">shopping_cart</span><h2 class="text-lg font-bold flex-1">Cart for ${E(q.no)}</h2><button class="btn" aria-label="Close" onclick="$('#modal').innerHTML=''"><span class="ms">close</span></button></div>` +
-    `<input class="inp mt-3" type="search" placeholder="Search products" value="${E(S.cartQ || '')}" oninput="S.cartQ=this.value;openCart();const i=$('#modal input[type=search]');i.focus();i.setSelectionRange(i.value.length,i.value.length)">` +
-    `<div class="mt-2" style="max-height:34vh;overflow:auto">${rows}</div>` +
-    `<div class="mt-3 p-3 rounded" style="background:var(--hov)"><b>In your cart (${cartCount()})</b>${lines || '<div class="mut text-sm">Nothing yet. Use + to add products.</div>'}<div class="flex justify-between font-bold mt-1"><span>Cart total (list price)</span><span>${M(cartTotal())}</span></div></div>` +
-    `<div class="flex justify-end gap-2 mt-3 flex-wrap"><button class="btn" ${cartCount() ? '' : 'disabled'} onclick="cartClear()">Empty cart</button><button class="btn btn-p" ${cartCount() ? '' : 'disabled'} onclick="cartToQuote()"><span class="ms">add_shopping_cart</span>Add to quote</button></div></div></div>`;
+    `<div class="fixed inset-0 z-40 grid place-items-center p-4" style="background:rgba(0,0,0,.5)"><div class="card pc-modal w-full max-w-3xl" role="dialog" aria-modal="true" aria-label="Add products"><div class="pc-head"><h2 class="text-lg font-bold flex-1">Add products to ${E(q.no)}</h2><input class="inp" type="search" placeholder="Search products" aria-label="Search products" value="${E(S.cartQ || '')}" oninput="S.cartQ=this.value;openCart();const i=$('#modal input[type=search]');i.focus();i.setSelectionRange(i.value.length,i.value.length)"><button type="button" class="btn" aria-label="Close" onclick="$('#modal').innerHTML=''"><span class="ms">close</span></button></div>` +
+    (term ? '' : familyTabs(families, family, 'openCart')) +
+    `<div class="pc-body">${plans.length ? `<div class="pc-plans">${plans.map((p) => planCard(p, count(p), !!S.cart[p.code])).join('')}</div>` : ''}${rest.length ? `${plans.length ? '<h3>Add-ons</h3>' : ''}${rest.map(row).join('')}` : plans.length ? '' : '<p class="mut py-3">No products match.</p>'}</div>` +
+    `<div class="pc-foot">${picked.length ? `<div class="pc-picked">${picked.map(([p, n]) => `<span class="chip">${n} × ${E(p.name)}<button type="button" aria-label="Remove ${E(p.name)}" onclick="cartSet('${E(p.code)}',0)"><span class="ms">close</span></button></span>`).join('')}</div>` : ''}<div class="pc-sum"><div class="flex-1"><b>${M(total)}</b><small>${picked.length ? (once ? `${M(once)} of this is one time` : 'List price') : 'Nothing selected yet'}</small></div><button type="button" class="btn" ${picked.length ? '' : 'disabled'} onclick="cartClear()">Clear</button><button type="button" class="btn btn-p" ${picked.length ? '' : 'disabled'} onclick="cartToQuote()">Add to quote</button></div></div></div></div>`;
+  $('#modal .pc-body').scrollTop = scroll;
+  const open = $('#modal .pc-tabs .on');
+  if (open) open.parentElement.scrollLeft = open.offsetLeft - 80;
 }
 function cartSet(code, n) {
   n = Math.max(0, Math.floor(+n || 0));
@@ -71,7 +94,7 @@ function cartToQuote() {
     if (!p) return;
     const ex = q.items.find((i) => i.c === c && !i.bundle);
     if (ex) ex.q += qty;
-    else q.items.push({ n: p.name, c: p.code, p: p.listPrice, q: qty, d: 0 });
+    else q.items.push(productItem(p, qty, q.years));
     n += qty;
   });
   S.cart = {};

@@ -65,16 +65,21 @@ const quoteExpired = (q) => !q.customer && !['Paid'].includes(q.status) && q.exp
 const quoteIsSendable = (q) =>
   ['Approved', 'Sent to client', 'Paid'].includes(q.status) || quoteIsReady(q);
 
-// How the client signs: 'link' (accept and e-sign online) or 'pdf' (download, sign by hand, upload).
-// Chosen in the Send dialog; the customer page then offers only that method.
-const quoteSignMode = (q) => (q && q.signMode === 'pdf' ? 'pdf' : 'link');
+// How the client signs: 'both' (they choose), 'online' (type the name, the signature is made from it) or
+// 'pdf' (print, sign by hand, upload). Chosen in the Send window.
+const SIGN_MODES = {
+  both: 'Client chooses',
+  online: 'Online only',
+  pdf: 'Print and upload only',
+};
+const quoteSignMode = (q) => (q && ['online', 'pdf'].includes(q.signMode) ? q.signMode : 'both');
 function quoteMessage(q, o, mode = quoteSignMode(q)) {
   const co = (S.settings.company || {}).name || 'our team',
     first =
       String(q.preparedFor || '')
         .replace(/\s*\(.*\)\s*$/, '')
         .split(' ')[0] || 'there';
-  return `Hello ${first},\n\nPlease find quotation ${q.no} for ${o.account}.\nTotal: ${M(quoteTotal(q))}\nValid until: ${fd(q.exp)}${mode === 'pdf' ? `\n\nPlease download the quotation PDF from this link, print it, sign and stamp it, and upload the signed copy on the same page (or reply with it):\n${quoteLink(q)}` : `\n\nView, accept and sign it online here:\n${quoteLink(q)}`}\n\nRegards,\n${roleNow().name}\n${co}`;
+  return `Hello ${first},\n\nPlease find quotation ${q.no} for ${o.account}.\nTotal: ${M(quoteTotal(q))}\nValid until: ${fd(q.exp)}${mode === 'pdf' ? `\n\nPlease download the quotation PDF from this link, print it, sign and stamp it, and upload the signed copy on the same page (or reply with it):\n${quoteLink(q)}` : mode === 'online' ? `\n\nView, accept and sign it online here:\n${quoteLink(q)}` : `\n\nView and accept it here. You can sign online, or print it, sign by hand and upload the signed copy:\n${quoteLink(q)}`}\n\nRegards,\n${roleNow().name}\n${co}`;
 }
 
 // ---------- Send modal ----------
@@ -93,13 +98,20 @@ function openSendQuote() {
     (contactsOfAccount(o.account).length
       ? `<label class="block">Contact<select class="inp" onchange="const c=S.contacts.find(x=>x[0]===this.value);if(c){this.form.elements.to.value=${ch === 'email' ? 'c[3]' : 'c[4]'}||''}"><option value="">Choose a contact…</option>${contactOptions(o.account, '')}</select></label>`
       : '') +
-    `<div><div class="text-sm font-semibold mb-1">How will the client sign?</div><div class="flex gap-2 flex-wrap"><button type="button" class="btn ${mode === 'link' ? 'btn-p' : ''}" onclick="S.sendMode={no:S.qd.no,mode:'link'};openSendQuote()"><span class="ms">draw</span>Sign online (link)</button><button type="button" class="btn ${mode === 'pdf' ? 'btn-p' : ''}" onclick="S.sendMode={no:S.qd.no,mode:'pdf'};openSendQuote()"><span class="ms">picture_as_pdf</span>Print &amp; sign (PDF)</button></div></div>` +
+    `<div><div class="text-sm font-semibold mb-1">How will the client sign?</div><div class="flex gap-2 flex-wrap">${Object.entries(
+      SIGN_MODES
+    )
+      .map(
+        ([k, label]) =>
+          `<button type="button" class="btn ${mode === k ? 'btn-p' : ''}" onclick="S.sendMode={no:S.qd.no,mode:'${k}'};openSendQuote()">${label}</button>`
+      )
+      .join('')}</div></div>` +
     `<input type="hidden" name="chan" value="${ch}"><input type="hidden" name="mode" value="${mode}">` +
     (ch === 'email'
       ? `<label class="block">To (email) *<input class="inp" name="to" type="email" required value="${E(q.toEmail || '')}" placeholder="customer@company.com"></label><label class="block">Subject<input class="inp" name="subject" value="${E(`Quotation ${q.no} – ${o.account}`)}"></label>`
       : `<label class="block">WhatsApp number *<input class="inp" name="to" type="tel" required value="${E(q.toPhone || '')}" placeholder="+91 98765 43210"></label>`) +
     `<label class="block">Message<textarea class="inp" name="msg" rows="9">${E(quoteMessage(q, o, mode))}</textarea></label>` +
-    `<p class="mut text-xs">This opens your ${ch === 'email' ? 'email app' : 'WhatsApp'} with the message filled in. ${mode === 'pdf' ? 'The customer gets a PDF to print, sign by hand and upload back on the same page. They will not see the online signing option.' : 'The customer views the quote and accepts it with an online signature. They will not see the PDF / paper option.'} You will see when the link is opened.</p>` +
+    `<p class="mut text-xs">This opens your ${ch === 'email' ? 'email app' : 'WhatsApp'} with the message filled in. ${{ both: 'On the link, the client can type their name to sign online, or print, sign and upload the signed copy.', online: 'The client types their name on the link and the signature is made from it.', pdf: 'The client prints the PDF, signs it by hand and uploads it on the same link.' }[mode]} You will see when the link is opened.</p>` +
     `<div class="flex justify-end gap-2 flex-wrap"><button type="button" class="btn" onclick="copyQuoteLink()"><span class="ms">link</span>Copy link</button><button type="button" class="btn" onclick="$('#modal').innerHTML=''">Cancel</button><button class="btn btn-p">${ch === 'email' ? 'Open email' : 'Open WhatsApp'}</button></div></form></div>`;
   const t = $('#modal [name=to]');
   if (t && !t.value) t.focus();
@@ -136,7 +148,7 @@ function doSendQuote(e) {
       ? `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(v.subject || '')}&body=${encodeURIComponent(v.msg || '')}`
       : `https://wa.me/${phoneDigits(to)}?text=${encodeURIComponent(v.msg || '')}`;
   const sends = [...(q.sends || []), { channel: v.chan, to, at: Date.now(), by: roleNow().name }];
-  const signMode = v.mode === 'pdf' ? 'pdf' : 'link';
+  const signMode = SIGN_MODES[v.mode] ? v.mode : 'both';
   releaseReadyQuote(q);
   sends[sends.length - 1].signMode = signMode;
   S.sendMode = undefined;
@@ -154,7 +166,7 @@ function doSendQuote(e) {
   logOpp(
     o.id,
     v.chan === 'email' ? 'mail' : 'sync',
-    `Quote ${q.no} sent to ${to} by ${v.chan === 'email' ? 'email' : 'WhatsApp'} · ${signMode === 'pdf' ? 'print & sign (PDF)' : 'sign online (link)'} (${roleNow().name})`
+    `Quote ${q.no} sent to ${to} by ${v.chan === 'email' ? 'email' : 'WhatsApp'} · signing: ${SIGN_MODES[signMode].toLowerCase()} (${roleNow().name})`
   );
   $('#modal').innerHTML = '';
   const a = document.createElement('a');
@@ -313,28 +325,40 @@ function renderCustomerQuote() {
         : !quoteIsSendable(q)
           ? `<div class="qt-banner wr"><span class="ms">hourglass_top</span><div><b>This quotation is not available yet</b></div></div>`
           : '';
-  const actions =
-    !cs && !expired && quoteIsSendable(q)
-      ? quoteSignMode(q) === 'pdf'
-        ? ''
-        : `<form id="cq-sign" class="card p-4 md:p-5 mt-3 space-y-3 no-print" onsubmit="customerRespond(event,'${E(q.token)}','Accepted')" oninput="cqSignUpdate(this)" onchange="cqSignUpdate(this)"><div class="flex items-center gap-2"><span class="ms" style="color:var(--pr)">draw</span><b class="text-lg">Accept and sign</b></div><p class="mut text-sm">Type your full name. Your signature is created from it automatically.</p><label class="block">Your full name *<input class="inp mt-1" name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="e.g. ${E(String(q.preparedFor || 'Priya Sharma').replace(/\s*\(.*\)\s*$/, ''))}"></label><div class="sig-pad" aria-live="polite"><div class="sig-label">Your signature</div><div class="sig-pad-ink"><span class="mut text-sm">Your signature appears here as you type</span></div><div class="sig-line"></div><div class="sig-name mut">${fd(D(0))}</div></div><label class="flex items-start gap-2"><input type="checkbox" name="agree" required class="mt-1"> <span>I agree to this quotation and its terms &amp; conditions, and I accept the signature above as my electronic signature.</span></label><div class="flex gap-2 flex-wrap"><button class="btn btn-p" id="cq-accept" disabled><span class="ms">verified</span>Agree &amp; submit</button><button type="button" class="btn" style="color:var(--err)" onclick="customerDecline('${E(q.token)}')">Decline</button></div></form>`
-      : '';
-  // Paper option: download / print the quotation, sign it by hand and upload the signed copy.
-  const canSign = !cs && !expired && quoteIsSendable(q) && quoteSignMode(q) === 'pdf';
-  const toolbar =
-    quoteSignMode(q) === 'pdf' && (quoteIsSendable(q) || cs)
-      ? `<div class="flex flex-wrap items-center gap-2 mb-2 no-print"><span class="mut text-sm flex-1">Quotation ${E(q.no)} from ${E(co.name || 'Ceph CRM')}</span><button type="button" class="btn" onclick="cqDownloadPdf()"><span class="ms">picture_as_pdf</span>Download PDF</button></div>`
-      : '';
-  const paperBlock = canSign
-    ? `<div class="paper-sign"><div class="paper-sign-title">Customer acceptance (sign by hand)</div><p class="text-sm">We accept this quotation and its terms and conditions.</p><div class="paper-sign-grid"><div><div class="paper-line"></div><div class="paper-lab">Name</div></div><div><div class="paper-line"></div><div class="paper-lab">Designation</div></div><div><div class="paper-line"></div><div class="paper-lab">Signature</div></div><div><div class="paper-line"></div><div class="paper-lab">Date</div></div></div><div class="paper-stamp">Company stamp</div><p class="text-xs mt-2">For ${E(o.account || q.preparedFor || 'the customer')} · Quote ${E(q.no)} · Grand total ${M(quoteTotal(q))}</p></div>`
-    : '';
-  const paperCard = canSign
-    ? `<form id="cq-paper" class="card p-4 md:p-5 mt-3 space-y-3 no-print" onsubmit="customerUploadSigned(event,'${E(q.token)}')"><div class="flex items-center gap-2"><span class="ms" style="color:var(--pr)">print</span><b class="text-lg">Prefer to sign on paper?</b></div><ol class="paper-steps text-sm"><li><b>Download the PDF</b> and print it. It has space for your name, signature, date and company stamp.</li><li><b>Sign and stamp</b> the acceptance section at the end of the quotation.</li><li><b>Upload</b> a scan or clear photo of the signed page below${co.email ? `, or email it to ${E(co.email)}` : ''}.</li></ol><button type="button" class="btn" onclick="cqDownloadPdf()"><span class="ms">picture_as_pdf</span>Download PDF to sign</button><div class="grid sm:grid-cols-2 gap-3"><label class="block">Signed by (full name) *<input class="inp mt-1" name="name" required minlength="2" maxlength="60" autocomplete="name"></label><label class="block">Signed copy (PDF, JPG or PNG, up to 10 MB) *<input class="inp mt-1" name="file" type="file" required accept="application/pdf,image/jpeg,image/png"></label></div><button class="btn btn-p"><span class="ms">upload_file</span>Upload signed copy</button></form>`
-    : '';
+  const canSign = !cs && !expired && quoteIsSendable(q),
+    mode = quoteSignMode(q),
+    paper = mode !== 'online',
+    tab = mode === 'both' ? CQ_TAB : mode === 'pdf' ? 'paper' : 'online',
+    firstName = E(String(q.preparedFor || 'Priya Sharma').replace(/\s*\(.*\)\s*$/, '')),
+    company = E(co.name || 'Ceph CRM'),
+    pdfButton = (label) =>
+      `<button type="button" class="btn" onclick="cqDownloadPdf()"><span class="ms">picture_as_pdf</span>${label}</button>`;
+  const online = `<form id="cq-sign" class="space-y-3" ${tab === 'online' ? '' : 'hidden'} onsubmit="customerRespond(event,'${E(q.token)}','Accepted')" oninput="cqSignUpdate(this)" onchange="cqSignUpdate(this)"><p class="mut text-sm">Type your full name. Your signature is created from it automatically.</p><label class="block">Your full name *<input class="inp mt-1" name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="e.g. ${firstName}"></label><div class="sig-pad" aria-live="polite"><div class="sig-label">Your signature</div><div class="sig-pad-ink"><span class="mut text-sm">Your signature appears here as you type</span></div><div class="sig-line"></div><div class="sig-name mut">${fd(D(0))}</div></div><label class="flex items-start gap-2"><input type="checkbox" name="agree" required class="mt-1"> <span>I agree to this quotation and its terms &amp; conditions, and I accept the signature above as my electronic signature.</span></label><button class="btn btn-p" id="cq-accept" disabled><span class="ms">verified</span>Agree &amp; submit</button></form>`,
+    onPaper = `<form id="cq-paper" class="space-y-3" ${tab === 'paper' ? '' : 'hidden'} onsubmit="customerUploadSigned(event,'${E(q.token)}')"><ol class="paper-steps text-sm"><li><b>Download the PDF</b> and print it.</li><li><b>Sign and stamp</b> it in the space at the end.</li><li><b>Upload</b> a scan or clear photo of the signed page${co.email ? `, or email it to ${E(co.email)}` : ''}.</li></ol>${pdfButton('Download PDF to sign')}<div class="grid sm:grid-cols-2 gap-3"><label class="block">Signed by (full name) *<input class="inp mt-1" name="name" required minlength="2" maxlength="60" autocomplete="name"></label><label class="block">Signed copy (PDF, JPG or PNG, up to 10 MB) *<input class="inp mt-1" name="file" type="file" required accept="application/pdf,image/jpeg,image/png"></label></div><button class="btn btn-p"><span class="ms">upload_file</span>Upload signed copy</button></form>`,
+    tabButton = (k, icon, label) =>
+      `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-tab="${k}" onclick="cqShowTab('${k}')"><span class="ms">${icon}</span>${label}</button>`,
+    signCard = canSign
+      ? `<section id="cq-accept-card" class="card p-4 md:p-5 mt-3 space-y-3 no-print"><b class="text-lg">Accept and sign</b>${mode === 'both' ? `<div class="pc-tabs" role="tablist">${tabButton('online', 'draw', 'Sign online')}${tabButton('paper', 'print', 'Print and upload')}</div>` : ''}${mode === 'pdf' ? '' : online}${paper ? onPaper : ''}<div class="cq-decline">Not going ahead? <button type="button" onclick="customerDecline('${E(q.token)}')">Decline this quotation</button></div></section>`
+      : '',
+    toolbar =
+      quoteIsSendable(q) || cs
+        ? `<div class="flex flex-wrap items-center gap-2 mb-2 no-print"><span class="mut text-sm flex-1">Quotation ${E(q.no)} from ${company}</span>${pdfButton('Download PDF')}</div>`
+        : '';
   app.innerHTML =
     toolbar +
-    `<div class="card doc-sheet">${quoteDocHtml(q, o, { show: !!q.showDiscount, banner: banner ? `<div class="mt-4">${banner}</div>` : '', after: paperBlock })}` +
-    `</div>${actions}${paperCard}`;
+    `<div class="card doc-sheet">${quoteDocHtml(q, o, { show: !!q.showDiscount, banner: banner ? `<div class="mt-4">${banner}</div>` : '', sign: canSign && paper, stamp: true })}</div>` +
+    signCard;
+}
+// 'online' or 'paper'. What was typed in the other tab stays.
+let CQ_TAB = 'online';
+function cqShowTab(k) {
+  CQ_TAB = k;
+  $('#cq-sign').hidden = k !== 'online';
+  $('#cq-paper').hidden = k !== 'paper';
+  document.querySelectorAll('#cq-accept-card [data-tab]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.tab === k);
+    b.setAttribute('aria-selected', b.dataset.tab === k);
+  });
 }
 // Live signature preview: Agree & submit unlocks once a full name is typed and the box is ticked.
 function cqSignUpdate(form) {
@@ -448,10 +472,17 @@ function applyCustomerRoute() {
 addEventListener('hashchange', applyCustomerRoute); // runs after the app's own hashchange renderers
 setTimeout(applyCustomerRoute, 0);
 
-// ---------- paper signing from the customer link ----------
+// ---------- signed copies ----------
 // Download PDF (cqDownloadPdf, in core/print-mode.js) opens the browser's print dialog ("Save as PDF").
-// An unsigned quote prints with an empty acceptance section (name, designation, signature, date, stamp).
+// An unsigned quote prints with empty lines for the name, date, designation and stamp.
 const SIGNED_COPY_MAX = 10 * 1024 * 1024; // kept in the browser's file database, not the main saved data
+function signedCopyProblem(file) {
+  if (!/^(application\/pdf|image\/(jpeg|png))$/.test(file.type))
+    return 'Upload a PDF, JPG or PNG file';
+  return file.size > SIGNED_COPY_MAX
+    ? 'That file is over 10 MB. Please upload a smaller scan or photo of the signed page.'
+    : '';
+}
 function customerUploadSigned(e, token) {
   e.preventDefault();
   const q = quoteByToken(token),
@@ -463,12 +494,8 @@ function customerUploadSigned(e, token) {
   if (!q || q.customer || q.status === 'Expired' || quoteExpired(q)) return;
   if (signer.length < 2) return toast('Enter the name of the person who signed');
   if (!file) return toast('Choose the signed copy to upload');
-  if (!/^(application\/pdf|image\/(jpeg|png))$/.test(file.type))
-    return toast('Upload a PDF, JPG or PNG file');
-  if (file.size > SIGNED_COPY_MAX)
-    return toast(
-      'That file is over 10 MB. Please upload a smaller scan or photo of the signed page.'
-    );
+  const problem = signedCopyProblem(file);
+  if (problem) return toast(problem);
   const btn = form.querySelector('.btn-p'),
     key = signedCopyKey(q.no);
   btn.disabled = true;

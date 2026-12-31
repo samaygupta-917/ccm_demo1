@@ -306,18 +306,21 @@ function createRenewal(id) {
   const o = S.opps.find((x) => x.id == id);
   if (!o || !canAddOpportunity()) return toast(NO_ADD_OPP_MSG);
   if (S.opps.some((x) => x.renewalOf == o.id)) return;
+  // one-time work (website, setup, training) is not sold again at renewal
+  const again = o.items.filter((i) => !i.once),
+    part = again.length > 0 && again.length < o.items.length;
   const close = keyDate(String(o.close).slice(0, 10));
   close.setFullYear(close.getFullYear() + 1);
   S.opps.push({
     id: Math.max(...S.opps.map((x) => x.id)) + 1,
     name: `${o.name} (renewal)`,
     account: o.account,
-    amount: o.amount,
+    amount: part ? Math.round(recurringTotal(again)) : o.amount,
     stage: 0,
     close: dayKey(close),
     owner: o.owner,
     next: '',
-    items: clone(o.items),
+    items: clone(part ? again : o.items),
     socials: clone(o.socials || {}),
     attachments: [],
     renewalOf: o.id,
@@ -489,14 +492,17 @@ V['opp-item'] = () => {
       REL_LISTS.products.color,
       E(i.n),
       can ? `<button class="btn" onclick="openQuote(${o.id})">Edit in a quote</button>` : '',
-      factList([
-        ['Product code', E(i.c)],
-        ['Quantity', i.q],
-        ['List price', M(i.p)],
-        ['Discount', (+i.d || 0).toFixed(2) + '%'],
-        ['Price after discount', M(lineTotal(i) / (i.q || 1))],
-        ['Total price', `<b>${M(lineTotal(i))}</b>`],
-      ])
+      factList(
+        [
+          ['Product code', E(i.c)],
+          i.unit && ['Billing', E(i.unit)],
+          ['Quantity', i.q],
+          ['List price', M(i.p)],
+          ['Discount', (+i.d || 0).toFixed(2) + '%'],
+          ['Price after discount', M(lineTotal(i) / (i.q || 1))],
+          ['Total price', `<b>${M(lineTotal(i))}</b>`],
+        ].filter(Boolean)
+      )
     );
   }
   if (key.startsWith('contact:')) {

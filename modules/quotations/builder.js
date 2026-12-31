@@ -57,9 +57,14 @@ function quoteLinesCard(q, locked, withActions) {
     .map((h, n) => `<th class="${n > 1 ? 'qt-r' : ''}">${h}</th>`)
     .concat(withActions ? ['<th class="qt-r">Actions</th>'] : [])
     .join('');
-  const products = S.products
-    .filter((p) => p.active !== false)
-    .map((p) => `<option value="${E(p.code)}">${E(p.name)} · ${M(p.listPrice)}</option>`)
+  const products = productFamilies(activeProducts())
+    .map(
+      (f) =>
+        `<optgroup label="${E(f)}">${activeProducts()
+          .filter((p) => familyOf(p) === f)
+          .map((p) => `<option value="${E(p.code)}">${E(p.name)} · ${M(p.listPrice)}</option>`)
+          .join('')}</optgroup>`
+    )
     .join('');
   const tools =
     withActions && !locked
@@ -139,7 +144,7 @@ function addQuoteProduct(code) {
   if (!p) return;
   const x = S.qd.items.find((i) => i.c === code);
   if (x) x.q++;
-  else S.qd.items.push({ n: p.name, c: p.code, p: p.listPrice, q: 1, d: 0 });
+  else S.qd.items.push(productItem(p, 1, S.qd.years));
   render();
 }
 function changeQuoteItem(k, f, v) {

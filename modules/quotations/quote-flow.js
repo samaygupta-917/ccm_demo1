@@ -300,19 +300,43 @@ function openSignForm() {
     return toast(`Signed electronically by the client (${q.customer.name})`);
   simpleQuoteForm(
     `Sign quotation ${E(q.no)}`,
-    `<label class="block">Signed by *<input class="inp" name="by" required value="${E(q.signedBy || String(q.preparedFor || '').replace(/\s*\(.*\)\s*$/, ''))}"></label><label class="block">Date<input class="inp" type="date" name="date" value="${D(0)}"></label>`,
+    `<label class="block">Signed by *<input class="inp" name="by" required value="${E(q.signedBy || String(q.preparedFor || '').replace(/\s*\(.*\)\s*$/, ''))}"></label><label class="block">Date<input class="inp" type="date" name="date" value="${D(0)}"></label><label class="block">Signed copy, if you have it (PDF, JPG or PNG, up to 10 MB)<input class="inp" type="file" name="file" accept="application/pdf,image/jpeg,image/png"></label><p class="mut text-xs">Use this when the client signed on paper and sent it to you. To let the client sign online, send them the quote link.</p>`,
     'saveSign',
     'Save signature'
   );
 }
-function saveSign(e) {
+async function saveSign(e) {
   e.preventDefault();
   const q = S.qd,
-    v = Object.fromEntries(new FormData(e.target));
+    v = Object.fromEntries(new FormData(e.target)),
+    file = v.file && v.file.size ? v.file : null;
   if (!q || !quoteApproved(q) || !(v.by || '').trim()) return;
   if (q.customer && q.customer.status === 'Accepted')
     return toast('The client already signed this quote electronically');
+  let copy = {};
+  if (file) {
+    const problem = signedCopyProblem(file),
+      fileKey = signedCopyKey(q.no);
+    if (problem) return toast(problem);
+    try {
+      await filePut(fileKey, file);
+    } catch (err) {
+      return toast('Could not store that file. Please try again');
+    }
+    copy = {
+      signedCopy: {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        at: Date.now(),
+        signer: v.by.trim(),
+        by: roleNow().name,
+        fileKey,
+      },
+    };
+  }
   patchQuote(q.no, {
+    ...copy,
     signedBy: v.by.trim(),
     signedAt: v.date ? new Date(v.date + 'T12:00').getTime() : Date.now(),
     signedVia: 'staff',
@@ -320,7 +344,7 @@ function saveSign(e) {
   });
   logOpp(q.opp, 'sync', `Quote ${q.no} signed by ${v.by.trim()}`);
   $('#modal').innerHTML = '';
-  toast('Signature recorded');
+  toast(file ? 'Signature and signed copy saved' : 'Signature recorded');
   render();
 }
 function openPoForm() {

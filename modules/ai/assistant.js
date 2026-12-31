@@ -473,5 +473,7 @@ render = function () {
 };
 addEventListener('hashchange', () => setTimeout(syncAssistant, 0));
 
-// This is the last module. Draw once more so a refreshed page also has the sections added by later modules.
-if (S.authUser && !clientRoute()) render();
+// This is the last file, so everything is loaded now: draw the page for the first time. Drawing earlier would use
+// parts that are not loaded yet. Client links draw their own page (applyCustomerRoute, applyPaymentRoute).
+save();
+if (!clientRoute()) render();

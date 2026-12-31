@@ -199,6 +199,7 @@ function liveGst(i) {
   const c = companyInfo(),
     a = accountGst(i.account),
     info = (S.accountInfo || {})[i.account] || {},
+    quote = S.quotes.find((q) => q.no === i.quoteNo) || {},
     rates = {},
     hsn = {};
   (i.items || []).forEach((it) => {
@@ -229,8 +230,9 @@ function liveGst(i) {
     customer: {
       gstin: a.gstin,
       state: a.state,
-      address: info.address || '',
-      shipping: info.shipping || '',
+      // the addresses agreed on the quotation, otherwise the ones saved on the account
+      address: quote.address || info.address || '',
+      shipping: quote.shipping || info.shipping || '',
     },
   };
 }

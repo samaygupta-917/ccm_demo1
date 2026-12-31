@@ -3,6 +3,16 @@
 
 const docPart = (label, html) => (html ? `<div><small>${label}</small>${html}</div>` : '');
 const countItems = (n) => `${plural(n, 'line item')} · INR`;
+// Billing and shipping address next to each other. With only one of them known, it is used for both.
+function docAddresses(address, shipping) {
+  const bill = String(address || shipping || '').trim(),
+    ship = String(shipping || address || '').trim(),
+    part = (label, text) =>
+      `<div><div class="dp-label">${label}</div><div class="dp-pre">${E(text)}</div></div>`;
+  return bill
+    ? `<div class="dp-addr">${part('Billing address', bill)}${part('Shipping address', ship)}</div>`
+    : '';
+}
 const sameText = (a, b) =>
   String(a || '')
     .replace(/\s+/g, ' ')
@@ -18,14 +28,10 @@ function docParties(who, facts) {
   )
     .filter(Boolean)
     .map((l) => `<div class="dp-soft">${E(l)}</div>`)
-    .join('')}${who.address ? `<div class="dp-soft dp-pre">${E(who.address)}</div>` : ''}${
-    who.shipping && !sameText(who.shipping, who.address)
-      ? `<div class="dp-label mt-2">Ship to</div><div class="dp-soft dp-pre">${E(who.shipping)}</div>`
-      : ''
-  }</div><div class="dp-facts">${facts
+    .join('')}</div><div class="dp-facts">${facts
     .filter((f) => f && f[1])
     .map((f) => docPart(f[0], f[1]))
-    .join('')}</div></div>`;
+    .join('')}</div>${docAddresses(who.address, who.shipping)}</div>`;
 }
 // cols: [title, cell(row), right-aligned?]
 function docTable(title, cols, rows) {
@@ -53,7 +59,7 @@ const docFooter = (left, number) =>
 
 // ---------- quotation and order form ----------
 // opts: show = print the discount · order = order form · sign = print empty lines for signing too, not only a
-// signature that was given · banner = message on the client's page · after = extra content above the footer
+// signature that was given · stamp = also lines for designation and stamp · banner = message on the client's page · after = extra content above the footer
 function quoteDocHtml(q, o, opts) {
   const co = companyInfo(),
     company = co.name || 'Ceph CRM',
@@ -70,7 +76,7 @@ function quoteDocHtml(q, o, opts) {
     blank = (label) => `<span class="dp-blank">${label}<i></i></span>`,
     clientSign = signer
       ? quoteSignatureHtml(q, '')
-      : `<div class="dp-sign-space"></div><div class="dp-sign-line">${blank('Name')}${blank('Date')}</div>${opts.order ? `<div class="dp-sign-line">${blank('Designation')}${blank('Stamp')}</div>` : ''}`,
+      : `<div class="dp-sign-space"></div><div class="dp-sign-line">${blank('Name')}${blank('Date')}</div>${opts.order || opts.stamp ? `<div class="dp-sign-line">${blank('Designation')}${blank('Stamp')}</div>` : ''}`,
     companySign = `<div class="dp-sign-space"></div><div class="dp-sign-line"><span>${E(q.approvedBy || 'Authorised signatory')}</span>${q.approvedBy ? `<span>Approved ${fd(dayKey(new Date(q.approvedAt)))}</span>` : blank('Date')}</div>`;
   return (
     `<div class="dp">${docLetterhead(opts.order ? 'ORDER FORM & QUOTE' : 'QUOTATION', [
@@ -98,7 +104,7 @@ function quoteDocHtml(q, o, opts) {
     docTable(
       'Products &amp; services',
       [
-        ['Product &amp; description', (i) => docProduct(i.n, i.c)],
+        ['Product &amp; description', (i) => docProduct(i.n, itemSub(i))],
         [show ? 'List price' : 'Unit price', (i) => M(show ? i.p : net(i)), true],
         ['Qty', (i) => i.q, true],
         show && ['Disc.', (i) => (+i.d ? `${+i.d}%` : '–'), true],
@@ -188,7 +194,7 @@ function invoiceSheetHtml(i) {
       [
         [
           'Product &amp; description',
-          (l) => docProduct(l.it.n, l.it.c + (tax && l.hsn ? ` · HSN ${l.hsn}` : '')),
+          (l) => docProduct(l.it.n, itemSub(l.it) + (tax && l.hsn ? ` · HSN ${l.hsn}` : '')),
         ],
         ['Unit price', (l) => M(show ? l.it.p : net(l.it)), true],
         ['Qty', (l) => l.it.q, true],

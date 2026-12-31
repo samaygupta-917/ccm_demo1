@@ -23,7 +23,9 @@ function storageWriteFailed(e) {
   }, 0);
   return false;
 }
+let syncingTab = false;
 function save() {
+  if (syncingTab) return true; // redrawing after another tab saved, see core/sync.js
   try {
     const data = { ...S };
     delete data.authUser;

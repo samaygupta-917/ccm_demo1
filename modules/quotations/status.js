@@ -7,7 +7,9 @@ const quoteIsReady = (q) =>
   q.items.length > 0 &&
   q.items.every((i) => !+i.d) &&
   // a multi-year price is checked per year
-  !belowProductFloor({ items: q.items.map((i) => ({ ...i, p: i.p / (q.years || 1) })) }).length;
+  !belowProductFloor({
+    items: q.items.map((i) => ({ ...i, p: i.once ? i.p : i.p / (q.years || 1) })),
+  }).length;
 function quoteStatusInfo(q) {
   const s = q.status;
   if (quoteIsReady(q)) return { tone: 'ok', text: 'Ready to send' };

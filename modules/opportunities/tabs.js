@@ -1,4 +1,4 @@
-// Open-record tabs: rename (double-click, pencil or F2), Alt+1..9 to switch, and the first render.
+// Open-record tabs: rename (double-click, pencil or F2), Alt+1..9 to switch.
 
 const tabIsActive = (id) => (dealOnScreen() || {}).id == id;
 
@@ -128,6 +128,3 @@ render = function () {
   drawOppTabs();
 };
 addEventListener('hashchange', () => drawOppTabs());
-
-save();
-render();
